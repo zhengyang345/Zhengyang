@@ -105,21 +105,38 @@ def verify_reference_integrity(ref_id: str = "", verify_all: bool = False) -> st
 def query_reference_sources() -> str:
     """查询文献数据库的来源信息和检索策略。
 
-    返回所有文献来源数据库的详细信息，包括:
-    - 数据库名称和URL
-    - 检索策略和关键词
-    - 覆盖范围
+    返回所有文献来源数据库的详细信息，按类别分组:
+    - 中文综合: CNKI、万方、维普
+    - 外文综合: Web of Science、Scopus、Google Scholar
+    - 专业数据库: PubMed、EI Compendex、PsycINFO、SSCI/A&HCI 等
+    - 预印本平台: arXiv、bioRxiv、medRxiv、ChinaXiv、SSRN
+    - 学位论文库: 知网博硕、万方学位、ProQuest
+    - 标准专利: 国家标准、USPTO、EPO、WIPO
 
     Returns:
-        JSON 格式的文献来源信息
+        JSON 格式的文献来源信息（按类别分组）
     """
     sources = get_reference_sources()
     strategies = get_reference_search_strategies()
 
+    # 按类别分组
+    categories = {}
+    for key, src in sources.items():
+        cat = src.get("category", "其他")
+        if cat not in categories:
+            categories[cat] = {}
+        categories[cat][key] = src
+
+    # 统计各分类数量
+    category_summary = {}
+    for cat, srcs in categories.items():
+        category_summary[cat] = len(srcs)
+
     output = {
-        "reference_sources": sources,
-        "search_strategies": strategies,
+        "sources_by_category": categories,
+        "category_summary": category_summary,
         "total_sources": len(sources),
+        "search_strategies": strategies,
         "total_strategies": len(strategies),
         "quality_assurance": {
             "verification_layers": 3,
@@ -129,6 +146,7 @@ def query_reference_sources() -> str:
             "doi_prefix_journal_mappings": 50,
             "pmid_year_ranges": 5,
         },
+        "usage_note": "预印本平台文献需标注'未经同行评审'；学位论文需标注学位授予单位和年份；专利文献需标注专利号和申请日期。",
     }
     return json.dumps(output, ensure_ascii=False, indent=2)
 
