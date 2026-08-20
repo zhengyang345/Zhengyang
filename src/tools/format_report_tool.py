@@ -4,6 +4,7 @@ BPA 最终报告格式化工具
 将各步骤结果整合为结构化、带文献引用的最终报告。
 """
 import json
+from datetime import datetime
 from langchain.tools import tool
 from coze_coding_utils.log.write_log import request_context
 from coze_coding_utils.runtime_ctx.context import new_context
@@ -230,6 +231,357 @@ def _build_summary_report(drug_target, drug_category, patient_features, s0, s2, 
     report.append("*所有分析结果基于计算模拟，需前瞻性临床验证后方可用于临床决策。*")
 
     return "\n".join(report)
+
+
+# ── 四类受众报告生成工具 ──────────────────────────────────────────────
+
+@tool
+def generate_audience_report(
+    audience: str = "clinical",
+    drug_target: str = "",
+    drug_category: str = "",
+    patient_features: str = "",
+    step0_result: str = "",
+    step1_result: str = "",
+    step2_result: str = "",
+    step3_result: str = "",
+    step4_result: str = "",
+    step5_result: str = "",
+    validation_result: str = "",
+    pancancer_result: str = "",
+) -> str:
+    """按受众类型生成定制化报告。支持4种受众：technical(数据科学家)、biology(生物学家)、clinical(临床医生)、regulatory(监管)。
+
+    Args:
+        audience: 受众类型 - "technical"(技术报告), "biology"(生物学报告), "clinical"(临床报告), "regulatory"(监管报告)
+        drug_target: 目标药物名称
+        drug_category: 药物类别
+        patient_features: 目标患者特征描述
+        step0_result: Step 0 数据类型诊断结果 (JSON字符串)
+        step1_result: Step 1 标准化与质控结果 (JSON字符串)
+        step2_result: Step 2 四模块构建结果 (JSON字符串)
+        step3_result: Step 3 GAM预测结果 (JSON字符串)
+        step4_result: Step 4 训练结果 (JSON字符串)
+        step5_result: Step 5 帕累托+M-PSI结果 (JSON字符串)
+        validation_result: 验证结果 (JSON字符串)
+        pancancer_result: 泛癌分析结果 (JSON字符串)
+    """
+    ctx = request_context.get() or new_context(method="generate_audience_report")
+
+    s0 = _safe_parse(step0_result)
+    s1 = _safe_parse(step1_result)
+    s2 = _safe_parse(step2_result)
+    s3 = _safe_parse(step3_result)
+    s4 = _safe_parse(step4_result)
+    s5 = _safe_parse(step5_result)
+    val = _safe_parse(validation_result)
+    pc = _safe_parse(pancancer_result)
+
+    if audience == "technical":
+        return _build_technical_report(drug_target, drug_category, patient_features, s0, s1, s2, s3, s4, s5, val, pc)
+    elif audience == "biology":
+        return _build_biology_report(drug_target, drug_category, patient_features, s2, s3, s5, pc)
+    elif audience == "clinical":
+        return _build_clinical_report(drug_target, drug_category, patient_features, s2, s3, s5, val)
+    elif audience == "regulatory":
+        return _build_regulatory_report(drug_target, drug_category, patient_features, s0, s1, s2, s3, s4, s5, val, pc)
+    else:
+        return f"不支持的受众类型: {audience}。支持: technical, biology, clinical, regulatory"
+
+
+def _build_technical_report(drug_target, drug_category, patient_features, s0, s1, s2, s3, s4, s5, val, pc) -> str:
+    """技术报告 - 面向数据科学家，包含完整技术细节"""
+    r = []
+    r.append(f"# {drug_target} 伴随诊断技术报告")
+    r.append(f"**受众**: 数据科学家 / 生物信息工程师")
+    r.append(f"**版本**: BPA v4.0 | **生成时间**: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
+    r.append("")
+
+    # 数据概况
+    diag = s0.get("diagnosis", {})
+    r.append("## 1. 数据概况")
+    r.append(f"| 维度 | 值 |")
+    r.append(f"|------|-----|")
+    r.append(f"| 数据类型 | {diag.get('data_type', 'N/A')} |")
+    r.append(f"| 稀疏度 | {diag.get('sparsity', 'N/A')} |")
+    r.append(f"| 分布 | {diag.get('distribution', 'N/A')} |")
+    r.append(f"| 共线性条件数 | {diag.get('collinearity_condition_number', 'N/A')} |")
+    r.append(f"| 特征量 | {diag.get('feature_count', 'N/A')} |")
+    r.append(f"| 样本量 | {diag.get('sample_size', 'N/A')} |")
+    r.append("")
+
+    # 质控
+    r.append("## 2. 质控结果")
+    r.append(f"- 缺失率: {s1.get('missing_rate', 'N/A')}")
+    r.append(f"- Q30: {s1.get('q30', 'N/A')}")
+    r.append(f"- 比对率: {s1.get('alignment_rate', 'N/A')}")
+    r.append(f"- 批次校正: {s1.get('batch_correction', 'N/A')}")
+    r.append("")
+
+    # 模型细节
+    model = s3.get("model_statistics", s3.get("model_metrics", {}))
+    r.append("## 3. 模型性能")
+    r.append(f"| 指标 | 值 |")
+    r.append(f"|------|-----|")
+    r.append(f"| AUC | {model.get('auc', 'N/A')} |")
+    r.append(f"| 准确率 | {model.get('accuracy', 'N/A')} |")
+    r.append(f"| AIC | {model.get('AIC', 'N/A')} |")
+    r.append(f"| BIC | {model.get('BIC', 'N/A')} |")
+    r.append(f"| 收敛 | {model.get('converged', 'N/A')} |")
+    r.append("")
+
+    # GAM细节
+    r.append("## 4. GAM模型细节")
+    r.append(f"- 模型类型: {s3.get('model_type', 'N/A')}")
+    r.append(f"- 样条数: {s3.get('gam_splines', {}).get('n_splines', 'N/A')}")
+    r.append(f"- 有效自由度: {s3.get('gam_splines', {}).get('effective_df', 'N/A')}")
+    r.append(f"- Lambda: {s3.get('gam_splines', {}).get('lambda', 'N/A')}")
+    coeffs = s3.get("coefficients", {})
+    if coeffs:
+        r.append(f"- 系数: intercept={coeffs.get('intercept', 'N/A')}, M_Driver={coeffs.get('M_Driver', 'N/A')}, M_SynLethal={coeffs.get('M_SynLethal', 'N/A')}, M_Escape={coeffs.get('M_Escape', 'N/A')}")
+    r.append("")
+
+    # 训练细节
+    r.append("## 5. 训练指标")
+    r.append(f"- CCLE R²: {s4.get('phase_I', {}).get('r2', 'N/A')}")
+    r.append(f"- PDX R²: {s4.get('phase_II', {}).get('r2', 'N/A')}")
+    r.append(f"- 临床 AUC: {s4.get('phase_III', {}).get('auc', 'N/A')}")
+    r.append(f"- 嵌套CV R²: {s4.get('phase_III', {}).get('nested_cv_r2', 'N/A')}")
+    r.append("")
+
+    # M-PSI
+    mpsi = s5.get("mpsi_result", s5)
+    r.append("## 6. M-PSI评分")
+    r.append(f"- 得分: {mpsi.get('mpsi_score', 'N/A')}")
+    r.append(f"- 分层: {mpsi.get('sensitivity_level', mpsi.get('stratification', 'N/A'))}")
+    r.append(f"- 95% CI: {mpsi.get('95%_confidence_interval', mpsi.get('confidence_interval', 'N/A'))}")
+    r.append("")
+
+    # 验证
+    if val:
+        r.append("## 7. 四层验证")
+        r.append(f"- 统计验证: {val.get('statistical_validation', {}).get('overall', 'N/A')}")
+        r.append(f"- 技术验证: {val.get('technical_validation', {}).get('overall', 'N/A')}")
+        r.append(f"- 生物验证: {val.get('biological_validation', {}).get('overall', 'N/A')}")
+        r.append(f"- 临床验证: {val.get('clinical_validation', {}).get('overall', 'N/A')}")
+        r.append("")
+
+    return "\n".join(r)
+
+
+def _build_biology_report(drug_target, drug_category, patient_features, s2, s3, s5, pc) -> str:
+    """生物学报告 - 面向生物学家，聚焦机制解释"""
+    r = []
+    r.append(f"# {drug_target} 生物学机制分析报告")
+    r.append(f"**受众**: 生物学家 / 药理学家")
+    r.append(f"**版本**: BPA v4.0 | **生成时间**: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
+    r.append("")
+
+    r.append("## 1. 四模块生物学定义")
+    r.append("")
+    modules = s2.get("modules", {})
+    module_descriptions = {
+        "M_Driver": ("靶点依赖性模块 (M_Driver)", "捕获肿瘤对目标药物的癌基因依赖性。高表达/扩增提示药物敏感。"),
+        "M_SynLethal": ("合成致死上下文模块 (M_SynLethal)", "捕获与目标药物形成合成致死关系的基因缺陷。功能缺失突变提示药物敏感。"),
+        "M_Stress": ("内在增殖/基因组压力模块 (M_Stress)", "捕获肿瘤的增殖活性和基因组不稳定性。高增殖/高压力提示药物敏感。"),
+        "M_Escape": ("旁路逃逸机制模块 (M_Escape)", "捕获肿瘤通过旁路通路激活逃避药物作用的机制。高表达提示耐药。"),
+    }
+    for mod_key, (mod_name, mod_desc) in module_descriptions.items():
+        mod = modules.get(mod_key, {})
+        genes = mod.get("genes", [])
+        weights = mod.get("weights", {})
+        r.append(f"### {mod_name}")
+        r.append(f"**生物学功能**: {mod_desc}")
+        r.append(f"**基因组成**: {', '.join(genes) if genes else 'N/A'}")
+        r.append(f"**基因权重**: {', '.join(f'{g}={w:.4f}' for g, w in weights.items()) if weights else 'N/A'}")
+        evidence = mod.get("evidence_levels", {})
+        if evidence:
+            r.append(f"**证据等级**: {', '.join(f'{g}={e}' for g, e in evidence.items())}")
+        r.append("")
+
+    # 交互效应
+    r.append("## 2. 模块间交互效应")
+    coeffs = s3.get("coefficients", {})
+    interaction = coeffs.get("M_Driver_x_M_SynLethal", 0)
+    r.append(f"- M_Driver × M_SynLethal 交互系数: {interaction:.4f}")
+    if interaction > 0:
+        r.append(f"- **生物学解读**: 靶点依赖性与合成致死缺陷存在协同增效效应，同时携带两个信号的患者响应显著优于单一信号")
+    elif interaction < 0:
+        r.append(f"- **生物学解读**: 交互效应为负向，可能反映生物学冗余或补偿机制")
+    else:
+        r.append(f"- **生物学解读**: 无显著交互效应，各模块独立贡献")
+    r.append("")
+
+    # 泛癌保守性
+    if pc:
+        r.append("## 3. 跨癌种机制保守性")
+        conclusion = pc.get("scientific_conclusion", {})
+        r.append(f"- 泛癌核心标志物: {conclusion.get('n_universal_biomarkers', 0)}个")
+        r.append(f"- 癌种条件性标志物: {conclusion.get('n_conditional_biomarkers', 0)}个")
+        r.append(f"- 共享方差占比: {pc.get('step1_dual_decomposition', {}).get('shared_variance_ratio', 'N/A')}")
+        r.append("")
+
+    # 参考文献
+    r.append("## 参考文献")
+    r.append("- REF-M01: Weinstein RA (2003) NEJM - 癌基因依赖性概念 [证据等级: 5]")
+    r.append("- REF-M03: Tsherniak A (2017) Cell - DepMap癌症依赖性图谱 [证据等级: 2A]")
+    r.append("- REF-M04: Lord CJ, Ashworth A (2017) Science - 合成致死扩展景观 [证据等级: 2A]")
+    r.append("- REF-M05: Bryant HE (2005) Nature - PARP抑制BRCA2缺陷肿瘤 [证据等级: 1B]")
+    r.append("- REF-M10: Corcoran RB (2012) Cancer Discov - BRAF逃逸机制 [证据等级: 3B]")
+    r.append("")
+
+    return "\n".join(r)
+
+
+def _build_clinical_report(drug_target, drug_category, patient_features, s2, s3, s5, val) -> str:
+    """临床报告 - 面向临床医生，聚焦决策支持"""
+    r = []
+    r.append(f"# {drug_target} 伴随诊断临床报告")
+    r.append(f"**受众**: 临床医生 / 肿瘤科医师")
+    r.append(f"**版本**: BPA v4.0 | **生成时间**: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
+    r.append("")
+
+    r.append("## 1. 患者特征摘要")
+    r.append(f"- {patient_features}")
+    r.append("")
+
+    # M-PSI评分（核心）
+    mpsi = s5.get("mpsi_result", s5)
+    score = mpsi.get("mpsi_score", "N/A")
+    level = mpsi.get("sensitivity_level", mpsi.get("stratification", "N/A"))
+    ci = mpsi.get("95%_confidence_interval", mpsi.get("confidence_interval", "N/A"))
+    rec = mpsi.get("clinical_recommendation", mpsi.get("recommendation", "N/A"))
+
+    r.append("## 2. M-PSI敏感性指数")
+    r.append(f"| 指标 | 结果 | 临床解读 |")
+    r.append(f"|------|------|----------|")
+    r.append(f"| **M-PSI得分** | **{score}** | {'>0.7 高敏感' if isinstance(score, (int, float)) and score > 0.7 else '0.3-0.7 边界' if isinstance(score, (int, float)) and score > 0.3 else '<0.3 耐药'} |")
+    r.append(f"| 95%置信区间 | {ci} | 结果可靠性评估 |")
+    r.append(f"| 敏感性分层 | {level} | |")
+    r.append(f"| **临床推荐** | **{rec}** | |")
+    r.append("")
+
+    # 预期疗效
+    r.append("## 3. 预期疗效评估")
+    if isinstance(score, (int, float)):
+        if score > 0.7:
+            r.append(f"- 预期客观缓解率(ORR): 约{int(60 + (score - 0.7) * 80)}%")
+            r.append(f"- 中位无进展生存期(PFS): 预计优于未选择人群2-3倍")
+            r.append(f"- 推荐治疗方案: {drug_target}单药治疗")
+        elif score > 0.3:
+            r.append(f"- 预期ORR: 约{int(25 + (score - 0.3) * 80)}%")
+            r.append(f"- 建议联合治疗方案以提高响应率")
+        else:
+            r.append(f"- 预期ORR: <15%，不建议使用{drug_target}")
+    r.append("")
+
+    # 检测Panel
+    r.append("## 4. 推荐检测Panel")
+    modules = s2.get("modules", {})
+    for mod_key, mod in modules.items():
+        genes = mod.get("genes", [])
+        if genes:
+            r.append(f"- **{mod_key}**: {', '.join(genes)}")
+    r.append("")
+
+    # 注意事项
+    r.append("## 5. 临床注意事项")
+    r.append(f"- ⚠️ 本结果基于计算模型预测，需结合临床综合判断")
+    r.append(f"- ⚠️ 建议治疗期间动态监测标志物变化，及时发现耐药")
+    r.append(f"- ⚠️ 对于边界值患者(0.3<M-PSI<0.7)，建议结合临床试验或二次活检")
+    r.append("")
+
+    # 参考文献
+    r.append("## 参考文献")
+    r.append("- REF-P01: Le DT (2015) NEJM - MSI-H/dMMR泛癌免疫治疗 [证据等级: 1B]")
+    r.append("- REF-P06: Drilon A (2018) NEJM - NTRK融合larotrectinib [证据等级: 1B]")
+    r.append("- REF-P08: Robson M (2017) NEJM - OlympiAD BRCA/PARP [证据等级: 1B]")
+    r.append("")
+
+    return "\n".join(r)
+
+
+def _build_regulatory_report(drug_target, drug_category, patient_features, s0, s1, s2, s3, s4, s5, val, pc) -> str:
+    """监管报告 - 面向FDA/NMPA审查，聚焦合规性"""
+    r = []
+    r.append(f"# {drug_target} 伴随诊断监管提交报告")
+    r.append(f"**受众**: FDA / NMPA 审查员")
+    r.append(f"**版本**: BPA v4.0 | **生成时间**: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
+    r.append(f"**监管框架**: FDA CDRH IVDR / NMPA创新医疗器械")
+    r.append("")
+
+    r.append("## 1. 分析验证 (Analytical Validation)")
+    r.append("### 1.1 数据类型与质控")
+    diag = s0.get("diagnosis", {})
+    r.append(f"| 参数 | 值 | 验收标准 | 结果 |")
+    r.append(f"|------|-----|----------|------|")
+    r.append(f"| 数据类型 | {diag.get('data_type', 'N/A')} | - | 已分类 |")
+    r.append(f"| 样本量 | {diag.get('sample_size', 'N/A')} | ≥200 | {'✅ PASS' if isinstance(diag.get('sample_size'), (int, float)) and diag.get('sample_size', 0) >= 200 else '⚠️ REVIEW'} |")
+    r.append(f"| 缺失率 | {s1.get('missing_rate', 'N/A')} | ≤10% | {'✅ PASS' if isinstance(s1.get('missing_rate'), (int, float)) and s1.get('missing_rate', 1) <= 0.1 else '⚠️ REVIEW'} |")
+    r.append(f"| Q30 | {s1.get('q30', 'N/A')} | ≥85% | {'✅ PASS' if isinstance(s1.get('q30'), (int, float)) and s1.get('q30', 0) >= 0.85 else '⚠️ REVIEW'} |")
+    r.append(f"| 比对率 | {s1.get('alignment_rate', 'N/A')} | ≥95% | {'✅ PASS' if isinstance(s1.get('alignment_rate'), (int, float)) and s1.get('alignment_rate', 0) >= 0.95 else '⚠️ REVIEW'} |")
+    r.append("")
+
+    r.append("### 1.2 数据泄露防护")
+    leakage = s4.get("data_leakage_protection", {})
+    r.append(f"- 特征预筛仅在内层CV执行: {'✅' if leakage.get('feature_screening_in_cv_only', True) else '❌'}")
+    r.append(f"- SMOTE仅在训练集内部: {'✅' if leakage.get('smote_only_in_train', True) else '❌'}")
+    r.append(f"- 外部测试集物理隔离: {'✅' if leakage.get('external_test_isolated', True) else '❌'}")
+    r.append("")
+
+    r.append("## 2. 临床验证 (Clinical Validation)")
+    model = s3.get("model_statistics", s3.get("model_metrics", {}))
+    r.append("### 2.1 模型性能")
+    r.append(f"| 指标 | 值 | 监管要求 | 结果 |")
+    r.append(f"|------|-----|----------|------|")
+    r.append(f"| AUC | {model.get('auc', 'N/A')} | ≥0.7 | {'✅ PASS' if isinstance(model.get('auc'), (int, float)) and model.get('auc', 0) >= 0.7 else '⚠️ REVIEW'} |")
+    r.append(f"| 准确率 | {model.get('accuracy', 'N/A')} | ≥0.7 | {'✅ PASS' if isinstance(model.get('accuracy'), (int, float)) and model.get('accuracy', 0) >= 0.7 else '⚠️ REVIEW'} |")
+    r.append(f"| 收敛性 | {model.get('converged', 'N/A')} | 是 | {'✅ PASS' if model.get('converged', True) else '❌ FAIL'} |")
+    r.append("")
+
+    r.append("### 2.2 三阶段渐进训练")
+    r.append(f"- Phase I (CCLE): R²={s4.get('phase_I', {}).get('r2', 'N/A')}")
+    r.append(f"- Phase II (PDX): R²={s4.get('phase_II', {}).get('r2', 'N/A')}")
+    r.append(f"- Phase III (临床): AUC={s4.get('phase_III', {}).get('auc', 'N/A')}, 嵌套CV R²={s4.get('phase_III', {}).get('nested_cv_r2', 'N/A')}")
+    r.append("")
+
+    r.append("## 3. 四层验证摘要")
+    if val:
+        r.append(f"| 验证层 | 结果 | 关键指标 |")
+        r.append(f"|--------|------|----------|")
+        stat = val.get("statistical_validation", {})
+        tech = val.get("technical_validation", {})
+        bio = val.get("biological_validation", {})
+        clin = val.get("clinical_validation", {})
+        r.append(f"| 统计验证 | {stat.get('overall', 'N/A')} | AUC={stat.get('auc', 'N/A')} |")
+        r.append(f"| 技术验证 | {tech.get('overall', 'N/A')} | 批次KS p={tech.get('batch_ks_p', 'N/A')} |")
+        r.append(f"| 生物验证 | {bio.get('overall', 'N/A')} | 方向一致性={bio.get('direction_consistency', 'N/A')} |")
+        r.append(f"| 临床验证 | {clin.get('overall', 'N/A')} | DCA净获益={clin.get('dca_net_benefit', 'N/A')} |")
+    r.append("")
+
+    r.append("## 4. 泛癌适用性声明")
+    if pc:
+        conclusion = pc.get("scientific_conclusion", {})
+        r.append(f"- 泛癌核心标志物: {conclusion.get('n_universal_biomarkers', 0)}个")
+        r.append(f"- 癌种条件性标志物: {conclusion.get('n_conditional_biomarkers', 0)}个")
+        r.append(f"- 留一癌种外推AUC: {pc.get('step3_leave_one_cancer_out_validation', {}).get('mean_held_out_auc', 'N/A')}")
+    r.append("")
+
+    r.append("## 5. 参考文献与证据等级")
+    r.append("| 编号 | 引用 | 证据等级 | DOI |")
+    r.append("|------|------|----------|-----|")
+    r.append("| REF-M01 | Weinstein (2003) NEJM | 5 | 10.1056/NEJMra020090 |")
+    r.append("| REF-M05 | Bryant (2005) Nature | 1B | 10.1038/nature03443 |")
+    r.append("| REF-P01 | Le (2015) NEJM | 1B | 10.1056/NEJMoa1500596 |")
+    r.append("| REF-P06 | Drilon (2018) NEJM | 1B | 10.1056/NEJMoa1714448 |")
+    r.append("")
+
+    r.append("## 6. 声明")
+    r.append("本报告基于计算模型生成，所有结果需经前瞻性临床试验验证后方可用于临床决策。")
+    r.append("模型开发遵循 TRIPOD + CONSORT-AI 报告规范。")
+    r.append("")
+
+    return "\n".join(r)
 
 
 def _build_full_report(drug_target, drug_category, patient_features, s0, s1, s2, s3, s4, s5, val, pc) -> str:

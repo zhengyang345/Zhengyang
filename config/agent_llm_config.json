@@ -26,6 +26,7 @@
         "get_module_references",
         "verify_reference_integrity",
         "query_reference_sources",
-        "search_and_verify_references"
+        "search_and_verify_references",
+        "generate_audience_report"
     ]
 }
