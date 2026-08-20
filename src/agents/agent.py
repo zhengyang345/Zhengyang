@@ -35,6 +35,7 @@ from tools.gam_prediction_tool import build_interaction_prediction
 from tools.phased_training_tool import phased_training
 from tools.pareto_mpsi_tool import pareto_optimize_panel, compute_mpsi_score
 from tools.validation_tool import four_layer_validation, cross_stage_validation, generalize_to_new_drug
+from tools.pancancer_discovery_tool import discover_pancancer_biomarkers, validate_pancancer_biomarkers
 
 logger = logging.getLogger(__name__)
 
@@ -147,7 +148,7 @@ def build_agent(ctx=None):
         default_headers=default_headers(ctx) if ctx else {},
     )
 
-    # BPA v3.0 完整工具集 (10个核心工具)
+    # BPA v3.1 完整工具集 (12个核心工具)
     bpa_tools = [
         # 数据层
         diagnose_data_type,
@@ -163,6 +164,9 @@ def build_agent(ctx=None):
         four_layer_validation,
         cross_stage_validation,
         generalize_to_new_drug,
+        # 泛癌发现与验证层
+        discover_pancancer_biomarkers,
+        validate_pancancer_biomarkers,
     ]
 
     agent = create_agent(
