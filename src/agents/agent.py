@@ -4,9 +4,12 @@ Biomarker Platform Agent (BPA) v3.0
 
 设计哲学: "生物学先验驱动的模块化交互建模"
 五步流水线: 数据类型诊断 → 标准化质控 → 四模块构建 → GAM交互预测 → 帕累托优化+M-PSI
+自改进架构: Prompt自进化 + 经验图谱 + 工具治理 → 闭环迭代优化
 """
 import os
 import json
+import time
+import logging
 from typing import Annotated
 from langchain.agents import create_agent
 from langchain.agents.middleware import wrap_tool_call
@@ -17,6 +20,13 @@ from langchain_core.messages import AnyMessage, ToolMessage
 from coze_coding_utils.runtime_ctx.context import default_headers
 from storage.memory.memory_saver import get_memory_saver
 
+# 自改进架构
+from utils.self_improving import (
+    SelfImprovementLoop,
+    ExecutionSignal,
+    SignalType,
+)
+
 # 工具导入
 from tools.data_diagnosis_tool import diagnose_data_type
 from tools.standardize_qc_tool import standardize_and_qc
@@ -26,10 +36,23 @@ from tools.phased_training_tool import phased_training
 from tools.pareto_mpsi_tool import pareto_optimize_panel, compute_mpsi_score
 from tools.validation_tool import four_layer_validation, cross_stage_validation, generalize_to_new_drug
 
+logger = logging.getLogger(__name__)
+
 LLM_CONFIG = "config/agent_llm_config.json"
 
 # 默认保留最近 20 轮对话 (40 条消息)
 MAX_MESSAGES = 40
+
+# 全局自改进循环实例
+_self_improvement_loop: SelfImprovementLoop = None
+
+
+def _get_self_improvement_loop(initial_prompt: str = "") -> SelfImprovementLoop:
+    """获取或创建全局自改进循环实例"""
+    global _self_improvement_loop
+    if _self_improvement_loop is None:
+        _self_improvement_loop = SelfImprovementLoop(initial_prompt)
+    return _self_improvement_loop
 
 
 def _windowed_messages(old, new):
@@ -41,15 +64,55 @@ class AgentState(MessagesState):
     messages: Annotated[list[AnyMessage], _windowed_messages]
 
 
-# 工具错误处理中间件
+# 工具错误处理中间件 + 自改进信号收集
 @wrap_tool_call
-def handle_tool_errors(request, handler):
-    """Handle tool execution errors with custom messages."""
+def handle_tool_errors_and_signals(request, handler):
+    """工具错误处理 + 自改进信号收集"""
+    tool_name = request.tool_call.get("name", "unknown")
+    start_time = time.time()
+
     try:
-        return handler(request)
+        result = handler(request)
+        execution_time_ms = (time.time() - start_time) * 1000
+
+        # 记录成功的工具执行
+        loop = _get_self_improvement_loop()
+        loop.record_tool_execution(
+            tool_name=tool_name,
+            success=True,
+            execution_time_ms=execution_time_ms,
+            task_context="bpa_pipeline",
+        )
+
+        # 检查结果中是否有警告信号
+        if isinstance(result, ToolMessage) and result.content:
+            content_str = result.content if isinstance(result.content, str) else str(result.content)
+            if "WARN" in content_str or "警告" in content_str:
+                loop.collect_signal(ExecutionSignal(
+                    signal_type=SignalType.DATA_QUALITY_WARNING,
+                    source=tool_name,
+                    content={"warning": content_str[:200]},
+                    severity="low",
+                ))
+
+        return result
+
     except Exception as e:
+        execution_time_ms = (time.time() - start_time) * 1000
+        error_msg = str(e)
+
+        # 记录失败的工具执行
+        loop = _get_self_improvement_loop()
+        loop.record_tool_execution(
+            tool_name=tool_name,
+            success=False,
+            execution_time_ms=execution_time_ms,
+            task_context="bpa_pipeline",
+            error_message=error_msg,
+        )
+
         return ToolMessage(
-            content=f"工具执行错误: {type(e).__name__}: {str(e)}。请检查输入参数后重试。",
+            content=f"工具执行错误: {type(e).__name__}: {error_msg}。请检查输入参数后重试。",
             tool_call_id=request.tool_call["id"]
         )
 
@@ -64,6 +127,10 @@ def build_agent(ctx=None):
 
     api_key = os.getenv("COZE_WORKLOAD_IDENTITY_API_KEY")
     base_url = os.getenv("COZE_INTEGRATION_MODEL_BASE_URL")
+
+    # 初始化自改进循环
+    system_prompt = cfg.get("sp", "")
+    loop = _get_self_improvement_loop(system_prompt)
 
     llm = ChatOpenAI(
         model=cfg["config"].get("model"),
@@ -100,9 +167,9 @@ def build_agent(ctx=None):
 
     agent = create_agent(
         model=llm,
-        system_prompt=cfg.get("sp"),
+        system_prompt=system_prompt,
         tools=bpa_tools,
-        middleware=[handle_tool_errors],
+        middleware=[handle_tool_errors_and_signals],
         checkpointer=get_memory_saver(),
         state_schema=AgentState,
     )
