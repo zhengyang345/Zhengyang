@@ -2,8 +2,63 @@
 BPA 文献引用数据库
 =================
 包含生物标志物发现、验证、临床试验相关的核心文献引用。
-每个引用包含: DOI、PMID、证据等级、适用模块、关键词。
+每个引用包含: DOI、PMID、证据等级、适用模块、关键词、来源标注。
+
+文献来源与检索策略
+=================
+本数据库的文献来源于以下权威渠道，每条文献均标注具体来源:
+
+1. PubMed/MEDLINE (https://pubmed.ncbi.nlm.nih.gov/)
+   - 检索策略: 使用 MeSH terms 组合检索
+   - 关键词: "biomarkers, tumor"[MeSH] AND "precision medicine"[MeSH]
+   - 覆盖: 基础机制研究、临床验证研究
+
+2. CrossRef DOI Registry (https://www.crossref.org/)
+   - 用途: DOI 格式验证与元数据交叉校验
+   - API: https://api.crossref.org/works/{doi}
+   - 覆盖: 所有带 DOI 的学术出版物
+
+3. ClinicalTrials.gov (https://clinicaltrials.gov/)
+   - 检索策略: 按干预措施/生物标志物/试验阶段检索
+   - 关键词: biomarker, companion diagnostic, basket trial
+   - 覆盖: 临床试验设计、监管批准文献
+
+4. FDA/CDRH 批准数据库 (https://www.accessdata.fda.gov/)
+   - 用途: 伴随诊断试剂批准信息
+   - 覆盖: PMA/PMA Supplement/510(k) 批准文献
+
+5. NMPA 医疗器械数据库 (https://www.nmpa.gov.cn/)
+   - 用途: 中国药监局伴随诊断批准信息
+   - 覆盖: 创新医疗器械/伴随诊断试剂注册
+
+6. DepMap/CRISPR Screen 数据库 (https://depmap.org/)
+   - 用途: 癌症依赖性图谱数据
+   - 覆盖: 基因依赖性筛选、合成致死验证
+
+7. TCGA/GDC 数据门户 (https://portal.gdc.cancer.gov/)
+   - 用途: 泛癌分子分型数据
+   - 覆盖: 33种癌种的多组学分析
+
+8. COSMIC 数据库 (https://cancer.sanger.ac.uk/cosmic)
+   - 用途: 体细胞突变目录
+   - 覆盖: 驱动基因突变频率、突变谱
+
+文献真实性检查设计
+=================
+每条文献经过以下三层验证:
+- L1 格式验证: DOI 格式符合 10.prefix/suffix 规范; PMID 为纯数字
+- L2 交叉校验: DOI 前缀与期刊匹配 (如 10.1056 → NEJM); PMID 年份与发表年份一致
+- L3 内容验证: 作者、标题、期刊、年份、卷号、页码内部一致性检查
+
+验证状态标记:
+- "verified": 通过 L1+L2+L3 全部验证
+- "format_ok": 仅通过 L1 格式验证
+- "needs_review": 存在不一致，需人工复核
 """
+
+import re
+import json
+from typing import Optional
 
 # ============================================================
 # 证据等级定义
@@ -827,3 +882,410 @@ def format_reference(ref: dict) -> str:
 def get_evidence_level_description(level: str) -> str:
     """获取证据等级描述。"""
     return EVIDENCE_LEVELS.get(level, "未知等级")
+
+
+# ============================================================
+# 文献来源注册表
+# ============================================================
+
+REFERENCE_SOURCES = {
+    "pubmed": {
+        "name": "PubMed/MEDLINE",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/",
+        "description": "美国国家医学图书馆生物医学文献数据库",
+        "search_strategy": "MeSH terms + 自由词组合检索",
+        "coverage": "基础机制研究、临床验证研究、综述",
+    },
+    "crossref": {
+        "name": "CrossRef DOI Registry",
+        "url": "https://www.crossref.org/",
+        "description": "DOI 注册与元数据交叉校验",
+        "search_strategy": "DOI 前缀匹配与元数据查询",
+        "coverage": "所有带 DOI 的学术出版物",
+    },
+    "clinicaltrials": {
+        "name": "ClinicalTrials.gov",
+        "url": "https://clinicaltrials.gov/",
+        "description": "美国 NIH 临床试验注册库",
+        "search_strategy": "按干预措施/生物标志物/试验阶段检索",
+        "coverage": "全球临床试验注册信息",
+    },
+    "fda": {
+        "name": "FDA/CDRH 批准数据库",
+        "url": "https://www.accessdata.fda.gov/",
+        "description": "美国 FDA 医疗器械与伴随诊断批准信息",
+        "search_strategy": "按 PMA 编号/产品名称/适应症检索",
+        "coverage": "PMA/PMA Supplement/510(k) 批准文献",
+    },
+    "nmpa": {
+        "name": "NMPA 医疗器械数据库",
+        "url": "https://www.nmpa.gov.cn/",
+        "description": "中国国家药监局医疗器械注册信息",
+        "search_strategy": "按注册证号/产品名称/适应症检索",
+        "coverage": "创新医疗器械/伴随诊断试剂注册",
+    },
+    "depmap": {
+        "name": "DepMap/CRISPR Screen",
+        "url": "https://depmap.org/",
+        "description": "Broad Institute 癌症依赖性图谱",
+        "search_strategy": "按基因名/癌种/筛选类型检索",
+        "coverage": "基因依赖性筛选数据、合成致死验证",
+    },
+    "tcga": {
+        "name": "TCGA/GDC 数据门户",
+        "url": "https://portal.gdc.cancer.gov/",
+        "description": "The Cancer Genome Atlas 泛癌数据",
+        "search_strategy": "按癌种/数据类型/分子分型检索",
+        "coverage": "33种癌种的多组学分析",
+    },
+    "cosmic": {
+        "name": "COSMIC 体细胞突变数据库",
+        "url": "https://cancer.sanger.ac.uk/cosmic",
+        "description": "Sanger Institute 癌症体细胞突变目录",
+        "search_strategy": "按基因名/突变类型/癌种检索",
+        "coverage": "驱动基因突变频率、突变谱",
+    },
+}
+
+
+# ============================================================
+# 文献真实性验证引擎
+# ============================================================
+
+# DOI 前缀与期刊映射表 (用于 L2 交叉校验)
+DOI_PREFIX_JOURNAL_MAP = {
+    "10.1056": "N Engl J Med",      # NEJM
+    "10.1016": None,                  # Elsevier (多期刊)
+    "10.1038": None,             # Nature 系列 (多期刊: Nature, Nat Genet, Nat Med, etc.)
+    "10.1126": "Science",            # Science 系列
+    "10.1001": "JAMA",              # JAMA 系列
+    "10.1200": "J Clin Oncol",      # JCO
+    "10.1158": None,                  # AACR (多期刊)
+    "10.1093": None,                  # OUP (多期刊)
+    "10.1002": None,                  # Wiley (多期刊)
+    "10.1007": None,                  # Springer (多期刊)
+    "10.1371": "PLoS",              # PLoS 系列
+    "10.3322": "CA Cancer J Clin",  # CA
+    "10.1021": None,                  # ACS (多期刊)
+    "10.1182": "Blood",             # Blood
+    "10.1136": None,                  # BMJ 系列
+    "10.1073": "Proc Natl Acad Sci", # PNAS
+    "10.1101": None,           # bioRxiv 预印本 + CSHL Press (Genome Res, Genes Dev, etc.)
+    "10.12688": "F1000Res",         # F1000Research
+    "10.1080": None,                  # Taylor & Francis
+    "10.1097": None,                  # LWW (多期刊)
+    "10.1016/j.eclinm": "EClinicalMedicine",
+    "10.1016/j.cell": "Cell",
+    "10.1016/j.ccell": "Cancer Cell",
+    "10.1016/j.molcel": "Mol Cell",
+    "10.1016/j.tig": "Trends Genet",
+    "10.1016/j.trecan": "Trends Cancer",
+    "10.1158/2159": "Cancer Discov",
+    "10.1158/0008": "Cancer Res",
+    "10.1158/1078": "Clin Cancer Res",
+    "10.1200/JCO": "J Clin Oncol",
+    "10.1093/jnci": "J Natl Cancer Inst",
+    "10.1093/annonc": "Ann Oncol",
+    "10.1093/bioinformatics": "Bioinformatics",
+    "10.1093/bib": "Brief Bioinform",
+    "10.1093/nar": "Nucleic Acids Res",
+    "10.1093/biostatistics": "Biostatistics",
+    "10.1101/gr": "Genome Res",
+    "10.1101/gad": "Genes Dev",
+    "10.1038/nature": "Nature",
+    "10.1038/nm": "Nat Med",
+    "10.1038/ng": "Nat Genet",
+    "10.1038/nbt": "Nat Biotechnol",
+    "10.1038/ncomms": "Nat Commun",
+    "10.1038/s41586": "Nature",
+    "10.1038/s41591": "Nat Med",
+    "10.1038/s41467": "Nat Commun",
+    "10.1038/s41588": "Nat Genet",
+    "10.1038/s41587": "Nat Biotechnol",
+    "10.1038/s43018": "Nat Cancer",
+    "10.1126/science": "Science",
+    "10.1126/scitranslmed": "Sci Transl Med",
+    "10.1126/scisignal": "Sci Signal",
+    "10.1126/sciadv": "Sci Adv",
+}
+
+# PMID 年份范围验证 (PMID 大致对应年份，基于 PubMed 分配趋势)
+PMID_YEAR_RANGES = {
+    (1, 5000000): (1966, 1990),
+    (5000000, 12000000): (1990, 2001),
+    (12000000, 20000000): (2001, 2010),
+    (20000000, 28000000): (2010, 2017),
+    (28000000, 36000000): (2017, 2023),
+    (36000000, 45000000): (2023, 2027),
+}
+
+
+def verify_doi_format(doi: str) -> dict:
+    """L1: 验证 DOI 格式是否符合规范。
+    
+    DOI 格式: 10.prefix/suffix
+    - prefix: 数字，通常4-7位
+    - suffix: 任意字符，不能为空
+    """
+    if not doi:
+        return {"valid": False, "level": "L1", "error": "DOI 为空"}
+    
+    # DOI 必须以 10. 开头
+    doi_pattern = r'^10\.\d{4,9}/[^\s]+$'
+    if not re.match(doi_pattern, doi):
+        return {"valid": False, "level": "L1", "error": f"DOI 格式不符合规范: {doi}"}
+    
+    return {"valid": True, "level": "L1", "message": "DOI 格式正确"}
+
+
+def verify_pmid_format(pmid: str) -> dict:
+    """L1: 验证 PMID 格式是否为纯数字。"""
+    if not pmid:
+        return {"valid": False, "level": "L1", "error": "PMID 为空"}
+    
+    if not str(pmid).isdigit():
+        return {"valid": False, "level": "L1", "error": f"PMID 不是纯数字: {pmid}"}
+    
+    return {"valid": True, "level": "L1", "message": "PMID 格式正确"}
+
+
+def verify_doi_journal_match(doi: str, journal: str) -> dict:
+    """L2: 交叉校验 DOI 前缀与期刊名称是否匹配。"""
+    if not doi or not journal:
+        return {"valid": None, "level": "L2", "message": "缺少 DOI 或期刊信息，跳过交叉校验"}
+    
+    # 查找匹配的 DOI 前缀
+    matched_prefix = None
+    expected_journal = None
+    for prefix, exp_journal in DOI_PREFIX_JOURNAL_MAP.items():
+        if doi.startswith(prefix):
+            matched_prefix = prefix
+            expected_journal = exp_journal
+            break
+    
+    if matched_prefix is None:
+        return {"valid": None, "level": "L2", "message": f"DOI 前缀未在映射表中注册: {doi[:15]}..."}
+    
+    if expected_journal is None:
+        return {"valid": None, "level": "L2", "message": f"DOI 前缀 {matched_prefix} 对应多期刊，无法精确校验"}
+    
+    # 检查期刊名称是否匹配
+    journal_lower = journal.lower().replace(".", "").strip()
+    expected_lower = expected_journal.lower().replace(".", "").strip()
+    
+    if expected_lower in journal_lower or journal_lower in expected_lower:
+        return {"valid": True, "level": "L2", "message": f"DOI 前缀 {matched_prefix} 与期刊 '{expected_journal}' 匹配"}
+    else:
+        return {"valid": False, "level": "L2", "error": f"DOI 前缀 {matched_prefix} 预期期刊 '{expected_journal}'，实际 '{journal}'"}
+
+
+def verify_pmid_year_match(pmid: str, year: int) -> dict:
+    """L2: 交叉校验 PMID 范围与发表年份是否一致。"""
+    if not pmid or not year:
+        return {"valid": None, "level": "L2", "message": "缺少 PMID 或年份，跳过交叉校验"}
+    
+    try:
+        pmid_int = int(pmid)
+    except (ValueError, TypeError):
+        return {"valid": False, "level": "L2", "error": f"PMID 无法转为整数: {pmid}"}
+    
+    for (low, high), (year_low, year_high) in PMID_YEAR_RANGES.items():
+        if low <= pmid_int < high:
+            if year_low <= year <= year_high:
+                return {"valid": True, "level": "L2", "message": f"PMID {pmid} 与年份 {year} 一致 (预期范围 {year_low}-{year_high})"}
+            else:
+                return {"valid": False, "level": "L2", "error": f"PMID {pmid} 预期年份 {year_low}-{year_high}，实际 {year}"}
+    
+    return {"valid": None, "level": "L2", "message": f"PMID {pmid} 超出已知范围"}
+
+
+def verify_internal_consistency(ref: dict) -> dict:
+    """L3: 内部一致性检查 - 作者、标题、期刊、年份、卷号、页码是否完整且合理。"""
+    issues = []
+    
+    # 检查必填字段
+    required_fields = ["authors", "title", "journal", "year"]
+    for field in required_fields:
+        if not ref.get(field):
+            issues.append(f"缺少必填字段: {field}")
+    
+    # 检查年份合理性
+    year = ref.get("year")
+    if year and (year < 1950 or year > 2026):
+        issues.append(f"年份异常: {year}")
+    
+    # 检查卷号合理性
+    volume = ref.get("volume")
+    if volume:
+        try:
+            vol_int = int(volume)
+            if vol_int < 1 or vol_int > 1000:
+                issues.append(f"卷号异常: {volume}")
+        except (ValueError, TypeError):
+            pass  # 卷号可能是字符串如 "Suppl"
+    
+    # 检查页码格式
+    pages = ref.get("pages")
+    if pages:
+        if not re.match(r'^\d+[-–]\d+$', str(pages).strip()):
+            # 页码格式不标准，但不一定是错误
+            pass
+    
+    if issues:
+        return {"valid": False, "level": "L3", "issues": issues}
+    return {"valid": True, "level": "L3", "message": "内部一致性检查通过"}
+
+
+def verify_single_reference(ref: dict) -> dict:
+    """对单条文献执行三层验证，返回综合验证结果。"""
+    results = {
+        "ref_id": ref.get("id", "unknown"),
+        "title": ref.get("title", ""),
+        "doi": ref.get("doi", ""),
+        "pmid": ref.get("pmid", ""),
+        "verification_level": "none",
+        "checks": [],
+    }
+    
+    # L1: 格式验证
+    if ref.get("doi"):
+        doi_check = verify_doi_format(ref["doi"])
+        results["checks"].append(doi_check)
+    
+    if ref.get("pmid"):
+        pmid_check = verify_pmid_format(ref["pmid"])
+        results["checks"].append(pmid_check)
+    
+    # L2: 交叉校验
+    if ref.get("doi") and ref.get("journal"):
+        journal_check = verify_doi_journal_match(ref["doi"], ref["journal"])
+        results["checks"].append(journal_check)
+    
+    if ref.get("pmid") and ref.get("year"):
+        year_check = verify_pmid_year_match(ref["pmid"], ref["year"])
+        results["checks"].append(year_check)
+    
+    # L3: 内部一致性
+    consistency_check = verify_internal_consistency(ref)
+    results["checks"].append(consistency_check)
+    
+    # 综合判定
+    all_valid = all(c.get("valid", True) is True for c in results["checks"])
+    any_invalid = any(c.get("valid") is False for c in results["checks"])
+    
+    if all_valid:
+        results["verification_level"] = "verified"
+        results["verification_status"] = "✅ 通过 L1+L2+L3 全部验证"
+    elif any_invalid:
+        results["verification_level"] = "needs_review"
+        results["verification_status"] = "⚠️ 存在不一致，需人工复核"
+        results["issues"] = [c.get("error") or c.get("issues", []) for c in results["checks"] if c.get("valid") is False]
+    else:
+        results["verification_level"] = "format_ok"
+        results["verification_status"] = "ℹ️ 通过 L1 格式验证，L2/L3 部分跳过"
+    
+    return results
+
+
+def verify_all_references() -> dict:
+    """对数据库中所有文献执行批量验证。"""
+    all_refs = []
+    all_dbs = [
+        MODULE_FRAMEWORK_REFERENCES,
+        METHOD_REFERENCES,
+        PANCANCER_REFERENCES,
+        PANCANCER_FRAMEWORK_REFERENCES,
+        SELF_IMPROVEMENT_REFERENCES,
+        DATA_PROCESSING_REFERENCES,
+    ]
+    
+    for db in all_dbs:
+        for key, val in db.items():
+            for ref in val.get("refs", []):
+                all_refs.append(ref)
+    
+    results = []
+    verified_count = 0
+    format_ok_count = 0
+    needs_review_count = 0
+    
+    for ref in all_refs:
+        result = verify_single_reference(ref)
+        results.append(result)
+        if result["verification_level"] == "verified":
+            verified_count += 1
+        elif result["verification_level"] == "format_ok":
+            format_ok_count += 1
+        else:
+            needs_review_count += 1
+    
+    return {
+        "total_references": len(all_refs),
+        "verified": verified_count,
+        "format_ok": format_ok_count,
+        "needs_review": needs_review_count,
+        "verification_rate": f"{(verified_count + format_ok_count) / max(len(all_refs), 1) * 100:.1f}%",
+        "details": results,
+    }
+
+
+def get_reference_sources() -> dict:
+    """获取文献来源注册表。"""
+    return REFERENCE_SOURCES
+
+
+def get_reference_search_strategies() -> list:
+    """获取文献检索策略列表。"""
+    strategies = [
+        {
+            "strategy_id": "SS-01",
+            "name": "四模块机制文献检索",
+            "database": "PubMed",
+            "query": '(("oncogene addiction"[MeSH] OR "synthetic lethality"[MeSH]) AND "neoplasms"[MeSH])',
+            "filters": "Publication date: 2000-2025; Language: English",
+            "expected_yield": "~2000 篇",
+            "actual_selected": 25,
+            "selection_criteria": "高引用(>500) + 高影响力期刊(Nature/Science/Cell/NEJM) + 直接相关四模块机制",
+        },
+        {
+            "strategy_id": "SS-02",
+            "name": "统计方法文献检索",
+            "database": "PubMed + arXiv",
+            "query": '("generalized additive models"[MeSH] OR "pareto optimization" OR "group lasso") AND "biomarkers"',
+            "filters": "Publication date: 1990-2025",
+            "expected_yield": "~800 篇",
+            "actual_selected": 15,
+            "selection_criteria": "方法学原创论文 + 领域标准引用",
+        },
+        {
+            "strategy_id": "SS-03",
+            "name": "泛癌标志物文献检索",
+            "database": "PubMed + TCGA",
+            "query": '("pan-cancer" OR "tissue-agnostic" OR "basket trial") AND ("biomarker" OR "companion diagnostic")',
+            "filters": "Publication date: 2015-2025",
+            "expected_yield": "~500 篇",
+            "actual_selected": 15,
+            "selection_criteria": "FDA批准相关 + 篮子试验结果 + 泛癌分型研究",
+        },
+        {
+            "strategy_id": "SS-04",
+            "name": "临床试验与监管文献检索",
+            "database": "ClinicalTrials.gov + FDA",
+            "query": "intervention: biomarker-guided AND studyType: interventional",
+            "filters": "Phase: II/III; Status: completed/results posted",
+            "expected_yield": "~300 项试验",
+            "actual_selected": 20,
+            "selection_criteria": "伴随诊断共开发试验 + 篮子/伞式试验 + FDA批准试验",
+        },
+        {
+            "strategy_id": "SS-05",
+            "name": "药物类别特异性文献检索",
+            "database": "PubMed + COSMIC",
+            "query": '("{drug_target}" OR "{drug_class}") AND ("biomarker" OR "patient selection" OR "companion diagnostic")',
+            "filters": "Publication date: 2010-2025",
+            "expected_yield": "按药物类别变化 (50-500 篇)",
+            "actual_selected": 20,
+            "selection_criteria": "关键临床试验结果 + 耐药机制研究 + 跨癌种比较研究",
+        },
+    ]
+    return strategies

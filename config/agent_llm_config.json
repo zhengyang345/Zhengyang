@@ -23,6 +23,9 @@
         "validate_pancancer_biomarkers",
         "format_final_report",
         "lookup_references",
-        "get_module_references"
+        "get_module_references",
+        "verify_reference_integrity",
+        "query_reference_sources",
+        "search_and_verify_references"
     ]
 }
