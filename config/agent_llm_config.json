@@ -27,6 +27,19 @@
         "verify_reference_integrity",
         "query_reference_sources",
         "search_and_verify_references",
-        "generate_audience_report"
+        "generate_audience_report",
+        "ngs_preprocessing_pipeline",
+        "genomic_feature_selection",
+        "autoencoder_genomic_extraction",
+        "leakage_proof_training",
+        "contrastive_constraint_optimization",
+        "ensemble_consensus_pruning",
+        "synthetic_control_arm",
+        "problem_redefinition",
+        "progressive_validation_complexity",
+        "parsimony_optimization",
+        "end_to_end_pipeline_orchestration",
+        "check_principle_compliance",
+        "get_principle_library"
     ]
 }

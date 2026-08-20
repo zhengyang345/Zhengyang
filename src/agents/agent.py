@@ -38,6 +38,9 @@ from tools.validation_tool import four_layer_validation, cross_stage_validation,
 from tools.pancancer_discovery_tool import discover_pancancer_biomarkers, validate_pancancer_biomarkers
 from tools.format_report_tool import format_final_report, lookup_references, get_module_references, generate_audience_report
 from tools.verify_references_tool import verify_reference_integrity, query_reference_sources, search_and_verify_references
+from tools.platform_skills_tool import ngs_preprocessing_pipeline, genomic_feature_selection, autoencoder_genomic_extraction, leakage_proof_training
+from tools.decision_skills_tool import contrastive_constraint_optimization, ensemble_consensus_pruning, synthetic_control_arm, problem_redefinition, progressive_validation_complexity, parsimony_optimization, end_to_end_pipeline_orchestration
+from tools.principle_library_tool import check_principle_compliance, get_principle_library
 
 logger = logging.getLogger(__name__)
 
@@ -150,7 +153,7 @@ def build_agent(ctx=None):
         default_headers=default_headers(ctx) if ctx else {},
     )
 
-    # BPA v3.1 完整工具集 (12个核心工具)
+    # BPA v4.0 完整工具集 (32个技能)
     bpa_tools = [
         # 数据层
         diagnose_data_type,
@@ -174,6 +177,20 @@ def build_agent(ctx=None):
         lookup_references,
         get_module_references,
         verify_reference_integrity,
+        search_and_verify_references,
+        ngs_preprocessing_pipeline,
+        genomic_feature_selection,
+        autoencoder_genomic_extraction,
+        leakage_proof_training,
+        contrastive_constraint_optimization,
+        ensemble_consensus_pruning,
+        synthetic_control_arm,
+        problem_redefinition,
+        progressive_validation_complexity,
+        parsimony_optimization,
+        end_to_end_pipeline_orchestration,
+        check_principle_compliance,
+        get_principle_library,
         query_reference_sources,
         search_and_verify_references,
     ]
