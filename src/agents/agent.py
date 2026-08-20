@@ -36,6 +36,7 @@ from tools.phased_training_tool import phased_training
 from tools.pareto_mpsi_tool import pareto_optimize_panel, compute_mpsi_score
 from tools.validation_tool import four_layer_validation, cross_stage_validation, generalize_to_new_drug
 from tools.pancancer_discovery_tool import discover_pancancer_biomarkers, validate_pancancer_biomarkers
+from tools.format_report_tool import format_final_report, lookup_references, get_module_references
 
 logger = logging.getLogger(__name__)
 
@@ -167,6 +168,9 @@ def build_agent(ctx=None):
         # 泛癌发现与验证层
         discover_pancancer_biomarkers,
         validate_pancancer_biomarkers,
+        format_final_report,
+        lookup_references,
+        get_module_references,
     ]
 
     agent = create_agent(
