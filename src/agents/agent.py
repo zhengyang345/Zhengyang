@@ -40,6 +40,7 @@ from tools.format_report_tool import format_final_report, lookup_references, get
 from tools.verify_references_tool import verify_reference_integrity, query_reference_sources, search_and_verify_references
 from tools.platform_skills_tool import ngs_preprocessing_pipeline, genomic_feature_selection, autoencoder_genomic_extraction, leakage_proof_training
 from tools.decision_skills_tool import contrastive_constraint_optimization, ensemble_consensus_pruning, synthetic_control_arm, problem_redefinition, progressive_validation_complexity, parsimony_optimization, end_to_end_pipeline_orchestration
+from tools.anti_hallucination_tool import verify_output_facts, ground_report_to_tools, detect_fabricated_references
 from tools.principle_library_tool import check_principle_compliance, get_principle_library
 
 logger = logging.getLogger(__name__)
@@ -153,7 +154,7 @@ def build_agent(ctx=None):
         default_headers=default_headers(ctx) if ctx else {},
     )
 
-    # BPA v4.0 完整工具集 (32个技能)
+    # BPA v4.1 完整工具集 (35个技能 + 反幻觉)
     bpa_tools = [
         # 数据层
         diagnose_data_type,
@@ -191,6 +192,9 @@ def build_agent(ctx=None):
         end_to_end_pipeline_orchestration,
         check_principle_compliance,
         get_principle_library,
+        verify_output_facts,
+        ground_report_to_tools,
+        detect_fabricated_references,
         query_reference_sources,
         search_and_verify_references,
     ]
