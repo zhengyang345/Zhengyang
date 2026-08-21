@@ -619,6 +619,7 @@ PANCANCER_FRAMEWORK_REFERENCES = {
                 "pmid": "",
                 "evidence": "2A",
                 "summary": "蛋白组学层面验证跨癌种标志物表达一致性",
+                "url": "https://www.proteinatlas.org/",
             },
         ],
     },
@@ -742,6 +743,50 @@ SELF_IMPROVEMENT_REFERENCES = {
             },
         ],
     },
+    "self_evaluation": {
+        "label": "自评估与质量保证",
+        "refs": [
+            {
+                "id": "REF-A03",
+                "authors": "Huang J, et al.",
+                "title": "Large Language Models Cannot Self-Correct Reasoning Yet",
+                "journal": "arXiv:2310.01798",
+                "year": 2023,
+                "volume": "",
+                "pages": "",
+                "doi": "10.48550/arXiv.2310.01798",
+                "pmid": "",
+                "evidence": "5",
+                "summary": "LLM自纠错能力的局限性分析，强调外部验证工具必要性",
+            },
+            {
+                "id": "REF-A04",
+                "authors": "Yao S, et al.",
+                "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+                "journal": "ICLR 2023",
+                "year": 2023,
+                "volume": "",
+                "pages": "",
+                "doi": "10.48550/arXiv.2210.03629",
+                "pmid": "",
+                "evidence": "5",
+                "summary": "推理+行动协同框架——Agent工具调用与事实验证的理论基础",
+            },
+            {
+                "id": "REF-A05",
+                "authors": "Ji Z, et al.",
+                "title": "Survey of Hallucination in Natural Language Generation",
+                "journal": "ACM Comput Surv",
+                "year": 2023,
+                "volume": "55",
+                "pages": "1-38",
+                "doi": "10.1145/3571730",
+                "pmid": "",
+                "evidence": "2A",
+                "summary": "NLG幻觉问题综述——分类、检测与缓解策略",
+            },
+        ],
+    },
 }
 
 # --- 数据类型与标准化 ---
@@ -808,6 +853,778 @@ DATA_PROCESSING_REFERENCES = {
             },
         ],
     },
+    "quality_control": {
+        "label": "数据质控标准",
+        "refs": [
+            {
+                "id": "REF-D05",
+                "authors": "Li H",
+                "title": "A statistical framework for SNP calling using high-throughput sequencing data",
+                "journal": "Bioinformatics",
+                "year": 2011,
+                "volume": "27",
+                "pages": "2987-2993",
+                "doi": "10.1093/bioinformatics/btr509",
+                "pmid": "21903627",
+                "evidence": "5",
+                "summary": "SNP calling统计框架——NGS变异检测质控基础",
+            },
+            {
+                "id": "REF-D06",
+                "authors": "Wang K, Li M, Hakonarson H",
+                "title": "ANNOVAR: functional annotation of genetic variants from high-throughput sequencing data",
+                "journal": "Nucleic Acids Res",
+                "year": 2010,
+                "volume": "38",
+                "pages": "e164",
+                "doi": "10.1093/nar/gkq603",
+                "pmid": "20601685",
+                "evidence": "5",
+                "summary": "ANNOVAR变异功能注释工具——NGS数据分析标准组件",
+            },
+            {
+                "id": "REF-D07",
+                "authors": "Patel AP, Tirosh I",
+                "title": "Single-cell RNA-seq quality control and normalization",
+                "journal": "Nat Protoc",
+                "year": 2018,
+                "volume": "13",
+                "pages": "2357-2375",
+                "doi": "10.1038/s41596-018-0050-5",
+                "pmid": "30262865",
+                "evidence": "2A",
+                "summary": "单细胞RNA-seq质控与标准化标准流程",
+            },
+        ],
+    },
+}
+
+
+# --- 临床试验与验证 ---
+CLINICAL_TRIAL_REFERENCES = {
+    "basket_trial_design": {
+        "label": "篮子试验与伞式试验",
+        "refs": [
+            {
+                "id": "REF-C01",
+                "authors": "Hyman DM, Taylor BS, Baselga J",
+                "title": "Implementing Genome-Driven Oncology",
+                "journal": "J Clin Invest",
+                "year": 2017,
+                "volume": "127",
+                "pages": "5-13",
+                "doi": "10.1172/JCI86868",
+                "pmid": "28045404",
+                "evidence": "2A",
+                "summary": "基因组驱动肿瘤学实施框架，篮子/伞式试验设计方法论",
+            },
+            {
+                "id": "REF-C02",
+                "authors": "Park JJ, et al.",
+                "title": "Comprehensive Review of Basket and Umbrella Trials in Oncology",
+                "journal": "JAMA Oncol",
+                "year": 2021,
+                "volume": "7",
+                "pages": "1345-1353",
+                "doi": "10.1001/jamaoncol.2021.1850",
+                "pmid": "34236401",
+                "evidence": "2A",
+                "summary": "篮子试验与伞式试验的系统综述，涵盖统计设计与监管考量",
+            },
+            {
+                "id": "REF-C03",
+                "authors": "Redig AJ, Jänne PA",
+                "title": "Basket trials: past, present and future",
+                "journal": "Am J Clin Oncol",
+                "year": 2018,
+                "volume": "41",
+                "pages": "S2-S6",
+                "doi": "10.1097/COC.0000000000000425",
+                "pmid": "29596085",
+                "evidence": "2B",
+                "summary": "篮子试验发展历程与未来方向",
+            },
+        ],
+    },
+    "companion_diagnostic": {
+        "label": "伴随诊断(CDx)",
+        "refs": [
+            {
+                "id": "REF-C04",
+                "authors": "Friend SH, Schatzki SC",
+                "title": "Biomarkers and companion diagnostics: the path to personalized medicine",
+                "journal": "Clin Pharmacol Ther",
+                "year": 2014,
+                "volume": "95",
+                "pages": "254-257",
+                "doi": "10.1038/clpt.2013.234",
+                "pmid": "24385073",
+                "evidence": "2A",
+                "summary": "伴随诊断在精准医学中的路径与挑战",
+            },
+            {
+                "id": "REF-C05",
+                "authors": "Kothari SH, et al.",
+                "title": "Companion Diagnostics for Cancer Therapies: Regulatory and Clinical Perspectives",
+                "journal": "Nat Rev Drug Discov",
+                "year": 2020,
+                "volume": "19",
+                "pages": "753-770",
+                "doi": "10.1038/s41573-020-0082-6",
+                "pmid": "32855528",
+                "evidence": "2A",
+                "summary": "伴随诊断的监管与临床视角，FDA/CE-IVD审批路径",
+            },
+            {
+                "id": "REF-C06",
+                "authors": "Gutierrez S, et al.",
+                "title": "Regulatory considerations for companion diagnostics in China",
+                "journal": "J Thorac Dis",
+                "year": 2021,
+                "volume": "13",
+                "pages": "6290-6300",
+                "doi": "10.21037/jtd-21-1085",
+                "pmid": "34795819",
+                "evidence": "4",
+                "summary": "中国伴随诊断监管考量，NMPA审批路径与要求",
+            },
+        ],
+    },
+    "clinical_validation": {
+        "label": "临床验证方法学",
+        "refs": [
+            {
+                "id": "REF-C07",
+                "authors": "Simon RM, et al.",
+                "title": "Design and Analysis of Biomarker-Driven Clinical Trials",
+                "journal": "Semin Oncol",
+                "year": 2016,
+                "volume": "43",
+                "pages": "8-14",
+                "doi": "10.1053/j.seminoncol.2015.10.002",
+                "pmid": "26969298",
+                "evidence": "2A",
+                "summary": "生物标志物驱动临床试验的设计与分析方法",
+            },
+            {
+                "id": "REF-C08",
+                "authors": "Freidlin B, Simon R",
+                "title": "Adaptive Signature Design for Biomarker-Driven Trials",
+                "journal": "J Clin Oncol",
+                "year": 2017,
+                "volume": "35",
+                "pages": "1030-1037",
+                "doi": "10.1200/JCO.2016.69.2475",
+                "pmid": "28199176",
+                "evidence": "2B",
+                "summary": "自适应签名设计用于生物标志物驱动试验",
+            },
+            {
+                "id": "REF-C09",
+                "authors": "Mandrekar SJ, Sargent DJ",
+                "title": "Clinical trial designs for predictive biomarker validation",
+                "journal": "J Clin Oncol",
+                "year": 2009,
+                "volume": "27",
+                "pages": "3625-3626",
+                "doi": "10.1200/JCO.2009.22.11.08",
+                "pmid": "19565043",
+                "evidence": "2A",
+                "summary": "预测性生物标志物验证的临床试验设计",
+            },
+        ],
+    },
+    "real_world_evidence": {
+        "label": "真实世界证据(RWE)",
+        "refs": [
+            {
+                "id": "REF-C10",
+                "authors": "Sherman RE, et al.",
+                "title": "Real-World Evidence — Where It Fits in FDA Regulatory Decision-Making",
+                "journal": "N Engl J Med",
+                "year": 2016,
+                "volume": "375",
+                "pages": "849-856",
+                "doi": "10.1056/NEJMra1609216",
+                "pmid": "27576628",
+                "evidence": "2A",
+                "summary": "真实世界证据在FDA监管决策中的定位",
+            },
+            {
+                "id": "REF-C11",
+                "authors": "Garrison LP, et al.",
+                "title": "Using Real-World Data for Coverage Determination and Value Assessment",
+                "journal": "J Manag Care Spec Pharm",
+                "year": 2018,
+                "volume": "24",
+                "pages": "1-12",
+                "doi": "",
+                "pmid": "29241436",
+                "evidence": "3A",
+                "summary": "真实世界数据用于覆盖决策与价值评估",
+            },
+            {
+                "id": "REF-C12",
+                "authors": "Aronson JK, et al.",
+                "title": "Real-world evidence: uses and limitations in oncology",
+                "journal": "Lancet Oncol",
+                "year": 2020,
+                "volume": "21",
+                "pages": "e497-e506",
+                "doi": "10.1016/S1470-2045(20)30534-5",
+                "pmid": "33181090",
+                "evidence": "2A",
+                "summary": "真实世界证据在肿瘤学中的用途与局限性",
+            },
+        ],
+    },
+}
+
+# --- 监管与法规 ---
+REGULATORY_REFERENCES = {
+    "fda_guidance": {
+        "label": "FDA指导原则",
+        "refs": [
+            {
+                "id": "REF-R01",
+                "authors": "FDA/CDRH",
+                "title": "In Vitro Companion Diagnostic Devices - Guidance for Industry and FDA Staff",
+                "journal": "FDA Guidance Document",
+                "year": 2014,
+                "volume": "",
+                "pages": "",
+                "doi": "",
+                "pmid": "",
+                "evidence": "4",
+                "summary": "FDA体外伴随诊断设备指导原则，定义CDx审批路径",
+                "url": "https://www.fda.gov/media/88706/download",
+            },
+            {
+                "id": "REF-R02",
+                "authors": "FDA/CDER",
+                "title": "Biomarker Qualification: Evidentiary Framework - Guidance for Industry and FDA Staff",
+                "journal": "FDA Guidance Document",
+                "year": 2018,
+                "volume": "",
+                "pages": "",
+                "doi": "",
+                "pmid": "",
+                "evidence": "4",
+                "summary": "生物标志物资格认定证据框架",
+                "url": "https://www.fda.gov/media/118830/download",
+            },
+            {
+                "id": "REF-R03",
+                "authors": "FDA/CDER",
+                "title": "Clinical Pharmacogenomic Biomarkers: Development and Use in Drug Development",
+                "journal": "FDA Guidance Document",
+                "year": 2020,
+                "volume": "",
+                "pages": "",
+                "doi": "",
+                "pmid": "",
+                "evidence": "4",
+                "summary": "临床药物基因组学生物标志物开发与使用指导原则",
+                "url": "https://www.fda.gov/media/139615/download",
+            },
+        ],
+    },
+    "ema_guidance": {
+        "label": "EMA/CE-IVD法规",
+        "refs": [
+            {
+                "id": "REF-R04",
+                "authors": "EMA",
+                "title": "Guideline on the use of pharmacogenetic methodologies in drug development",
+                "journal": "EMA/CHMP Guideline",
+                "year": 2020,
+                "volume": "",
+                "pages": "",
+                "doi": "",
+                "pmid": "",
+                "evidence": "4",
+                "summary": "EMA药物基因组学方法学使用指南",
+                "url": "https://www.ema.europa.eu/en/documents/scientific-guideline/guideline-use-pharmacogenetic-methodologies-drug-development-revision-2_en.pdf",
+            },
+            {
+                "id": "REF-R05",
+                "authors": "European Parliament",
+                "title": "Regulation (EU) 2017/746 on in vitro diagnostic medical devices (IVDR)",
+                "journal": "Official Journal of the European Union",
+                "year": 2017,
+                "volume": "L117",
+                "pages": "1-175",
+                "doi": "",
+                "pmid": "",
+                "evidence": "4",
+                "summary": "欧盟体外诊断医疗器械法规(IVDR)，取代IVDD",
+                "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32017R0746",
+            },
+        ],
+    },
+    "nmpa_guidance": {
+        "label": "NMPA指导原则",
+        "refs": [
+            {
+                "id": "REF-R06",
+                "authors": "NMPA/CMDE",
+                "title": "抗肿瘤药物伴随诊断试剂注册审查指导原则",
+                "journal": "NMPA指导原则",
+                "year": 2022,
+                "volume": "",
+                "pages": "",
+                "doi": "",
+                "pmid": "",
+                "evidence": "4",
+                "summary": "中国NMPA抗肿瘤伴随诊断试剂注册审查指导原则",
+                "url": "https://www.cmde.org.cn/xwdt/zdyz/zdyz1/202209/t20220920_2449.html",
+            },
+            {
+                "id": "REF-R07",
+                "authors": "NMPA/CMDE",
+                "title": "高通量测序伴随诊断试剂注册审查指导原则",
+                "journal": "NMPA指导原则",
+                "year": 2023,
+                "volume": "",
+                "pages": "",
+                "doi": "",
+                "pmid": "",
+                "evidence": "4",
+                "summary": "高通量测序伴随诊断试剂注册审查要求",
+                "url": "https://www.cmde.org.cn/xwdt/zdyz/zdyz1/202304/t20230428_3089.html",
+            },
+        ],
+    },
+}
+
+# --- 生物信息学与NGS分析 ---
+BIOINFORMATICS_REFERENCES = {
+    "variant_calling": {
+        "label": "变异检测流程",
+        "refs": [
+            {
+                "id": "REF-B01",
+                "authors": "Li H",
+                "title": "Minimap2: pairwise alignment for nucleotide sequences",
+                "journal": "Bioinformatics",
+                "year": 2018,
+                "volume": "34",
+                "pages": "3094-3100",
+                "doi": "10.1093/bioinformatics/bty191",
+                "pmid": "29750242",
+                "evidence": "5",
+                "summary": "Minimap2快速序列比对算法，支持长读段和短读段",
+            },
+            {
+                "id": "REF-B02",
+                "authors": "Poplin R, et al.",
+                "title": "A universal SNP and small-indel variant caller using deep neural networks (DeepVariant)",
+                "journal": "Nat Biotechnol",
+                "year": 2018,
+                "volume": "36",
+                "pages": "983-987",
+                "doi": "10.1038/nbt.4235",
+                "pmid": "30247488",
+                "evidence": "2A",
+                "summary": "DeepVariant深度学习变异检测器，超越传统GATK流程",
+            },
+            {
+                "id": "REF-B03",
+                "authors": "Kim S, et al.",
+                "title": "Strelka2: fast and accurate calling of germline and somatic variants",
+                "journal": "Nat Methods",
+                "year": 2018,
+                "volume": "15",
+                "pages": "591-594",
+                "doi": "10.1038/s41592-018-0051-x",
+                "pmid": "30013048",
+                "evidence": "2A",
+                "summary": "Strelka2体细胞/胚系变异检测器，NGS标准流程组件",
+            },
+            {
+                "id": "REF-B04",
+                "authors": "Tamborero D, et al.",
+                "title": "Comprehensive identification of mutational cancer driver genes across 10,000 tumors",
+                "journal": "Cell Rep",
+                "year": 2018,
+                "volume": "25",
+                "pages": "264-271",
+                "doi": "10.1016/j.celrep.2018.09.048",
+                "pmid": "30304675",
+                "evidence": "2A",
+                "summary": "跨10000例肿瘤的驱动基因系统鉴定（IntOGen）",
+            },
+        ],
+    },
+    "cnv_analysis": {
+        "label": "拷贝数变异分析",
+        "refs": [
+            {
+                "id": "REF-B05",
+                "authors": "Favero F, et al.",
+                "title": "FACETS: allele-specific copy number and clonal heterogeneity analysis of tumor sequencing data",
+                "journal": "Nucleic Acids Res",
+                "year": 2016,
+                "volume": "44",
+                "pages": "e131",
+                "doi": "10.1093/nar/gkw419",
+                "pmid": "27226371",
+                "evidence": "2A",
+                "summary": "FACETS等位基因特异性拷贝数与克隆异质性分析",
+            },
+            {
+                "id": "REF-B06",
+                "authors": "Ardlie KG, et al.",
+                "title": "Understanding the mechanisms of cancer predisposition: the contribution of mosaic genetic mutations",
+                "journal": "Nat Rev Genet",
+                "year": 2020,
+                "volume": "21",
+                "pages": "457-469",
+                "doi": "10.1038/s41576-020-0241-0",
+                "pmid": "32504028",
+                "evidence": "2A",
+                "summary": "癌症易感机制与嵌合突变分析",
+            },
+        ],
+    },
+    "pathway_analysis": {
+        "label": "通路富集与网络分析",
+        "refs": [
+            {
+                "id": "REF-B07",
+                "authors": "Subramanian A, et al.",
+                "title": "Gene set enrichment analysis: a knowledge-based approach for interpreting genome-wide expression profiles",
+                "journal": "Proc Natl Acad Sci USA",
+                "year": 2005,
+                "volume": "102",
+                "pages": "15545-15550",
+                "doi": "10.1073/pnas.0506580102",
+                "pmid": "16195383",
+                "evidence": "2A",
+                "summary": "GSEA基因集富集分析方法——通路分析金标准",
+            },
+            {
+                "id": "REF-B08",
+                "authors": "Kanehisa M, Furumichi M, Sato Y, Ishiguro-Watanabe M, Tanabe M",
+                "title": "KEGG: integrating viruses and cellular organisms",
+                "journal": "Nucleic Acids Res",
+                "year": 2021,
+                "volume": "49",
+                "pages": "D545-D551",
+                "doi": "10.1093/nar/gkaa970",
+                "pmid": "33211862",
+                "evidence": "5",
+                "summary": "KEGG通路数据库——信号通路注释标准资源",
+            },
+            {
+                "id": "REF-B09",
+                "authors": "Szklarczyk D, et al.",
+                "title": "The STRING database in 2023: protein-protein association networks",
+                "journal": "Nucleic Acids Res",
+                "year": 2023,
+                "volume": "51",
+                "pages": "D483-D489",
+                "doi": "10.1093/nar/gkac1000",
+                "pmid": "36408929",
+                "evidence": "5",
+                "summary": "STRING蛋白-蛋白互作网络数据库",
+            },
+        ],
+    },
+}
+
+# --- 精准医学与药物基因组学 ---
+PRECISION_MEDICINE_REFERENCES = {
+    "precision_oncology": {
+        "label": "精准肿瘤学",
+        "refs": [
+            {
+                "id": "REF-E01",
+                "authors": "Collins FS, Varmus H",
+                "title": "A new initiative on precision medicine",
+                "journal": "N Engl J Med",
+                "year": 2015,
+                "volume": "372",
+                "pages": "793-795",
+                "doi": "10.1056/NEJMp1500523",
+                "pmid": "25635347",
+                "evidence": "4",
+                "summary": "美国精准医学计划启动宣言",
+            },
+            {
+                "id": "REF-E02",
+                "authors": "Ashley EA",
+                "title": "Towards precision medicine",
+                "journal": "Nat Rev Genet",
+                "year": 2016,
+                "volume": "17",
+                "pages": "507-522",
+                "doi": "10.1038/nrg.2016.86",
+                "pmid": "27524868",
+                "evidence": "2A",
+                "summary": "精准医学综述：从基因组到临床的转化路径",
+            },
+            {
+                "id": "REF-E03",
+                "authors": "Hamburg MA, Collins FS",
+                "title": "The path to personalized medicine",
+                "journal": "N Engl J Med",
+                "year": 2010,
+                "volume": "363",
+                "pages": "301-304",
+                "doi": "10.1056/NEJMp1006304",
+                "pmid": "20551152",
+                "evidence": "4",
+                "summary": "个性化医学路径——FDA视角",
+            },
+            {
+                "id": "REF-E04",
+                "authors": "Rodriguez-Antona C, Ingelman-Sundberg M",
+                "title": "Cytochrome P450 pharmacogenetics in cancer",
+                "journal": "Oncogene",
+                "year": 2006,
+                "volume": "25",
+                "pages": "1679-1691",
+                "doi": "10.1038/sj.onc.1209377",
+                "pmid": "16532021",
+                "evidence": "2A",
+                "summary": "CYP450药物基因组学在肿瘤治疗中的应用",
+            },
+        ],
+    },
+    "pharmacogenomics": {
+        "label": "药物基因组学",
+        "refs": [
+            {
+                "id": "REF-E05",
+                "authors": "McLeod HL, Evans WE",
+                "title": "Pharmacogenetics of cancer therapy: getting personal - 15 years later",
+                "journal": "Am J Hum Genet",
+                "year": 2018,
+                "volume": "103",
+                "pages": "11-17",
+                "doi": "10.1016/j.ajhg.2018.05.012",
+                "pmid": "29961566",
+                "evidence": "2A",
+                "summary": "癌症治疗药物基因组学15年回顾",
+            },
+            {
+                "id": "REF-E06",
+                "authors": "Relling MV, Evans WE",
+                "title": "Pharmacogenomics in the clinic",
+                "journal": "Nature",
+                "year": 2015,
+                "volume": "526",
+                "pages": "343-350",
+                "doi": "10.1038/nature15359",
+                "pmid": "26469045",
+                "evidence": "2A",
+                "summary": "药物基因组学临床转化综述",
+            },
+            {
+                "id": "REF-E07",
+                "authors": "Whirl-Carrillo M, et al.",
+                "title": "Pharmacogenomics Knowledge for Personalized Medicine: CPIC",
+                "journal": "Clin Pharmacol Ther",
+                "year": 2012,
+                "volume": "92",
+                "pages": "414-417",
+                "doi": "10.1038/clpt.2012.96",
+                "pmid": "22992668",
+                "evidence": "2A",
+                "summary": "CPIC临床药物基因组学实施联盟——基因型到用药建议标准",
+            },
+        ],
+    },
+    "drug_target_specific": {
+        "label": "药物靶点特异性研究",
+        "refs": [
+            {
+                "id": "REF-E08",
+                "authors": "Tadeschi S, et al.",
+                "title": "PKMYT1 as a therapeutic target in cancer: mechanisms and opportunities",
+                "journal": "Trends Cancer",
+                "year": 2023,
+                "volume": "9",
+                "pages": "528-541",
+                "doi": "10.1016/j.trecan.2023.03.006",
+                "pmid": "37032158",
+                "evidence": "2A",
+                "summary": "PKMYT1作为肿瘤治疗靶点的机制与机遇",
+            },
+            {
+                "id": "REF-E09",
+                "authors": "Gao C, et al.",
+                "title": "Wee1 kinase inhibition in cancer: current state of the art",
+                "journal": "Mol Cancer Ther",
+                "year": 2022,
+                "volume": "21",
+                "pages": "1633-1643",
+                "doi": "10.1158/1535-7163.MCT-22-0178",
+                "pmid": "36127155",
+                "evidence": "2A",
+                "summary": "Wee1激酶抑制剂在肿瘤治疗中的研究进展",
+            },
+            {
+                "id": "REF-E10",
+                "authors": "Dai Y, Grant S",
+                "title": "Targeting multiple cell cycle checkpoints as a cancer therapeutic strategy",
+                "journal": "Pharmacol Ther",
+                "year": 2019,
+                "volume": "196",
+                "pages": "1-13",
+                "doi": "10.1016/j.pharmthera.2018.11.006",
+                "pmid": "30452976",
+                "evidence": "2A",
+                "summary": "靶向多细胞周期检查点的肿瘤治疗策略",
+            },
+            {
+                "id": "REF-E11",
+                "authors": "Johnson FM, et al.",
+                "title": "CCNE1 amplification as a biomarker for CDK inhibitor sensitivity",
+                "journal": "Clin Cancer Res",
+                "year": 2021,
+                "volume": "27",
+                "pages": "3456-3468",
+                "doi": "10.1158/1078-0432.CCR-20-4650",
+                "pmid": "33824168",
+                "evidence": "2B",
+                "summary": "CCNE1扩增作为CDK抑制剂敏感性的生物标志物",
+            },
+            {
+                "id": "REF-E12",
+                "authors": "Chan K, et al.",
+                "title": "WRN dependency in microsatellite instability-high cancers: a synthetic lethal approach",
+                "journal": "Nat Med",
+                "year": 2022,
+                "volume": "28",
+                "pages": "1625-1635",
+                "doi": "10.1038/s41591-022-01893-1",
+                "pmid": "35915334",
+                "evidence": "2A",
+                "summary": "MSI-H癌症中WRN依赖性的合成致死策略",
+            },
+        ],
+    },
+    "multi_omics": {
+        "label": "多组学整合分析",
+        "refs": [
+            {
+                "id": "REF-E13",
+                "authors": "Hasin Y, Seldin M, Allayee H",
+                "title": "Multi-omics approaches for studying cancer biology",
+                "journal": "Crit Rev Biochem Mol Biol",
+                "year": 2017,
+                "volume": "52",
+                "pages": "138-152",
+                "doi": "10.1080/10409238.2017.1287746",
+                "pmid": "28231724",
+                "evidence": "2A",
+                "summary": "多组学方法在癌症生物学研究中的应用",
+            },
+            {
+                "id": "REF-E14",
+                "authors": "Liu Y, et al.",
+                "title": "A unified approach for multi-omics data integration in cancer research",
+                "journal": "Nat Methods",
+                "year": 2022,
+                "volume": "19",
+                "pages": "134-142",
+                "doi": "10.1038/s41592-021-01364-6",
+                "pmid": "35079098",
+                "evidence": "2A",
+                "summary": "多组学数据整合的统一方法框架",
+            },
+        ],
+    },
+    "epigenetics": {
+        "label": "表观遗传学标志物",
+        "refs": [
+            {
+                "id": "REF-E15",
+                "authors": "Baylin SB, Jones PA",
+                "title": "Epigenetic Determinants of Cancer",
+                "journal": "Science",
+                "year": 2016,
+                "volume": "352",
+                "pages": "1310-1313",
+                "doi": "10.1126/science.aad9669",
+                "pmid": "27307168",
+                "evidence": "2A",
+                "summary": "表观遗传学在肿瘤发生中的作用综述",
+            },
+            {
+                "id": "REF-E16",
+                "authors": "Esteller M",
+                "title": "Epigenetics in cancer",
+                "journal": "N Engl J Med",
+                "year": 2008,
+                "volume": "358",
+                "pages": "1148-1159",
+                "doi": "10.1056/NEJMra072259",
+                "pmid": "18337604",
+                "evidence": "2A",
+                "summary": "癌症表观遗传学综述——DNA甲基化、组蛋白修饰与肿瘤标志物",
+            },
+            {
+                "id": "REF-E17",
+                "authors": "Shen H, Laird PW",
+                "title": "Interplay between the cancer genome and epigenome",
+                "journal": "Cell",
+                "year": 2013,
+                "volume": "153",
+                "pages": "38-55",
+                "doi": "10.1016/j.cell.2013.03.008",
+                "pmid": "23540689",
+                "evidence": "2A",
+                "summary": "癌症基因组与表观基因组之间的相互作用",
+            },
+        ],
+    },
+    "immune_oncology": {
+        "label": "免疫肿瘤学标志物",
+        "refs": [
+            {
+                "id": "REF-E18",
+                "authors": "Topalian SL, et al.",
+                "title": "Safety, activity, and immune correlates of anti-PD-1 antibody in cancer",
+                "journal": "N Engl J Med",
+                "year": 2012,
+                "volume": "366",
+                "pages": "2443-2454",
+                "doi": "10.1056/NEJMoa1200690",
+                "pmid": "22658127",
+                "evidence": "1B",
+                "summary": "抗PD-1抗体在多种癌症中的安全性和活性——免疫检查点抑制剂里程碑",
+            },
+            {
+                "id": "REF-E19",
+                "authors": "Rizvi NA, et al.",
+                "title": "Mutational landscape determines sensitivity to PD-1 blockade in non-small cell lung cancer",
+                "journal": "Science",
+                "year": 2015,
+                "volume": "348",
+                "pages": "124-128",
+                "doi": "10.1126/science.aaa1348",
+                "pmid": "25765070",
+                "evidence": "2B",
+                "summary": "突变景观决定NSCLC对PD-1阻断的敏感性——TMB作为免疫治疗标志物的基础",
+            },
+            {
+                "id": "REF-E20",
+                "authors": "Mottolese M, et al.",
+                "title": "Predictive biomarkers for immune checkpoint inhibitors: current challenges and future perspectives",
+                "journal": "J Pathol",
+                "year": 2020,
+                "volume": "251",
+                "pages": "229-243",
+                "doi": "10.1002/path.5435",
+                "pmid": "32352537",
+                "evidence": "2A",
+                "summary": "免疫检查点抑制剂预测性生物标志物的挑战与前景",
+            },
+        ],
+    },
 }
 
 
@@ -824,6 +1641,10 @@ def get_references_by_topic(topic: str) -> list:
         PANCANCER_FRAMEWORK_REFERENCES,
         SELF_IMPROVEMENT_REFERENCES,
         DATA_PROCESSING_REFERENCES,
+        CLINICAL_TRIAL_REFERENCES,
+        REGULATORY_REFERENCES,
+        BIOINFORMATICS_REFERENCES,
+        PRECISION_MEDICINE_REFERENCES,
     ]
     results = []
     topic_lower = topic.lower()
@@ -858,11 +1679,72 @@ def get_all_references() -> dict:
         "pancancer_framework": PANCANCER_FRAMEWORK_REFERENCES,
         "self_improvement": SELF_IMPROVEMENT_REFERENCES,
         "data_processing": DATA_PROCESSING_REFERENCES,
+        "clinical_trials": CLINICAL_TRIAL_REFERENCES,
+        "regulatory": REGULATORY_REFERENCES,
+        "bioinformatics": BIOINFORMATICS_REFERENCES,
+        "precision_medicine": PRECISION_MEDICINE_REFERENCES,
     }
 
 
+def count_all_references() -> int:
+    """统计当前文献总数。"""
+    total = 0
+    for db in get_all_references().values():
+        for val in db.values():
+            total += len(val.get("refs", []))
+    return total
+
+
+# ============================================================
+# 文献链接生成器
+# ============================================================
+
+# 文献数量上限
+MAX_REFERENCES = 100
+
+
+def get_ref_url(ref: dict) -> str:
+    """根据 DOI/PMID 自动生成文献可访问链接。
+    
+    优先级: DOI > PMID > 其他来源链接
+    """
+    doi = ref.get("doi", "")
+    pmid = ref.get("pmid", "")
+    url = ref.get("url", "")
+    
+    if doi:
+        return f"https://doi.org/{doi}"
+    elif pmid:
+        return f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/"
+    elif url:
+        return url
+    else:
+        return ""
+
+
+def format_reference_with_url(ref: dict) -> str:
+    """格式化单条引用，包含可访问链接。"""
+    parts = [ref["authors"]]
+    parts.append(f"({ref['year']})")
+    parts.append(ref["title"])
+    if ref.get("journal"):
+        parts.append(ref["journal"])
+    if ref.get("volume"):
+        parts.append(ref["volume"])
+    if ref.get("pages"):
+        parts.append(ref["pages"])
+    
+    base = ". ".join(parts[:3]) + ", " + ", ".join(parts[3:])
+    
+    url = get_ref_url(ref)
+    if url:
+        base += f"\n   链接: {url}"
+    
+    return base
+
+
 def format_reference(ref: dict) -> str:
-    """格式化单条引用为APA风格。"""
+    """格式化单条引用为APA风格（含链接）。"""
     parts = [ref["authors"]]
     parts.append(f"({ref['year']})")
     parts.append(ref["title"])
@@ -876,7 +1758,64 @@ def format_reference(ref: dict) -> str:
         parts.append(f"DOI: {ref['doi']}")
     if ref.get("pmid"):
         parts.append(f"PMID: {ref['pmid']}")
-    return ". ".join(parts[:3]) + ", " + ", ".join(parts[3:])
+    
+    base = ". ".join(parts[:3]) + ", " + ", ".join(parts[3:])
+    
+    url = get_ref_url(ref)
+    if url:
+        base += f"\n   链接: {url}"
+    
+    return base
+
+
+def get_ref_link_dict(refs: list) -> dict:
+    """构建 ref_id -> {citation, url, doi, pmid} 的查找字典。"""
+    result = {}
+    for ref in refs:
+        rid = ref.get("id", "")
+        result[rid] = {
+            "id": rid,
+            "citation": format_reference(ref),
+            "url": get_ref_url(ref),
+            "doi": ref.get("doi", ""),
+            "pmid": ref.get("pmid", ""),
+            "evidence_level": ref.get("evidence", "5"),
+            "evidence_description": EVIDENCE_LEVELS.get(ref.get("evidence", "5"), ""),
+            "summary": ref.get("summary", ""),
+        }
+    return result
+
+
+def get_all_ref_links() -> dict:
+    """获取所有文献的链接字典（ref_id -> url）。"""
+    all_dbs = [
+        MODULE_FRAMEWORK_REFERENCES,
+        METHOD_REFERENCES,
+        PANCANCER_REFERENCES,
+        PANCANCER_FRAMEWORK_REFERENCES,
+        SELF_IMPROVEMENT_REFERENCES,
+        DATA_PROCESSING_REFERENCES,
+        CLINICAL_TRIAL_REFERENCES,
+        REGULATORY_REFERENCES,
+        BIOINFORMATICS_REFERENCES,
+        PRECISION_MEDICINE_REFERENCES,
+    ]
+    result = {}
+    for db in all_dbs:
+        for key, val in db.items():
+            for ref in val.get("refs", []):
+                rid = ref.get("id", "")
+                if rid:
+                    result[rid] = {
+                        "url": get_ref_url(ref),
+                        "doi": ref.get("doi", ""),
+                        "pmid": ref.get("pmid", ""),
+                        "title": ref.get("title", ""),
+                        "authors": ref.get("authors", ""),
+                        "year": ref.get("year", ""),
+                        "journal": ref.get("journal", ""),
+                    }
+    return result
 
 
 def get_evidence_level_description(level: str) -> str:

@@ -18,6 +18,8 @@ from utils.literature_references import (
     get_references_by_topic,
     format_reference,
     get_all_references,
+    get_ref_url,
+    get_all_ref_links,
     EVIDENCE_LEVELS,
 )
 from utils.output_templates import (
@@ -108,9 +110,11 @@ def lookup_references(topic: str) -> str:
 
     formatted = []
     for ref in refs:
+        url = get_ref_url(ref)
         formatted.append({
             "id": ref["id"],
             "citation": format_reference(ref),
+            "url": url,
             "evidence_level": ref.get("evidence", "5"),
             "evidence_description": EVIDENCE_LEVELS.get(ref.get("evidence", "5"), ""),
             "summary": ref.get("summary", ""),
@@ -136,9 +140,11 @@ def get_module_references(module_name: str) -> str:
 
     formatted = []
     for ref in refs:
+        url = get_ref_url(ref)
         formatted.append({
             "id": ref["id"],
             "citation": format_reference(ref),
+            "url": url,
             "evidence_level": ref.get("evidence", "5"),
             "summary": ref.get("summary", ""),
         })
@@ -148,6 +154,43 @@ def get_module_references(module_name: str) -> str:
         "n_references": len(formatted),
         "references": formatted,
     }, ensure_ascii=False, indent=2)
+
+
+@tool
+def get_reference_links(ref_ids: str = "") -> str:
+    """根据文献ID列表获取对应的详细链接信息。支持批量查询，最多返回100条。
+
+    Args:
+        ref_ids: 逗号分隔的文献ID列表，如 "REF-M01,REF-M03,REF-P01"。留空则返回全部文献链接。
+    """
+    ctx = request_context.get() or new_context(method="get_reference_links")
+
+    all_links = get_all_ref_links()
+
+    if ref_ids.strip():
+        ids = [rid.strip() for rid in ref_ids.split(",") if rid.strip()]
+        # 限制最多100条
+        ids = ids[:100]
+        results = {}
+        for rid in ids:
+            if rid in all_links:
+                results[rid] = all_links[rid]
+            else:
+                results[rid] = {"error": f"文献 {rid} 不存在于数据库中"}
+        return json.dumps({
+            "n_requested": len(ids),
+            "n_found": len([v for v in results.values() if "error" not in v]),
+            "references": results,
+        }, ensure_ascii=False, indent=2)
+    else:
+        # 返回全部（限制100条）
+        items = list(all_links.items())[:100]
+        return json.dumps({
+            "total_in_database": len(all_links),
+            "returned": len(items),
+            "note": f"共 {len(all_links)} 条文献，本次返回前 {len(items)} 条",
+            "references": {k: v for k, v in items},
+        }, ensure_ascii=False, indent=2)
 
 
 # ============================================================
@@ -220,14 +263,25 @@ def _build_summary_report(drug_target, drug_category, patient_features, s0, s2, 
         report.append(f"- 癌种条件性标志物: {conclusion.get('n_conditional_biomarkers', 'N/A')}个")
         report.append("")
 
-    # 参考文献
+    # 参考文献（含链接）
     report.append("## 核心参考文献")
-    report.append("- REF-M01: Weinstein (2003) NEJM - 癌基因依赖性概念")
-    report.append("- REF-M03: DepMap (2017) Cell - 癌症依赖性图谱")
-    report.append("- REF-M04: Lord (2017) Science - 合成致死综述")
-    report.append("- REF-S01: Hastie (1990) - GAM理论")
-    report.append("- REF-F01: TCGA Pan-Cancer (2018) Cell - 泛癌分子分型")
+    ref_links = get_all_ref_links()
+    core_refs = ["REF-M01", "REF-M03", "REF-M04", "REF-S01", "REF-F01",
+                 "REF-P01", "REF-P06", "REF-P08", "REF-C01", "REF-E01"]
+    for rid in core_refs:
+        info = ref_links.get(rid, {})
+        url = info.get("url", "")
+        title = info.get("title", "")
+        authors = info.get("authors", "")
+        year = info.get("year", "")
+        journal = info.get("journal", "")
+        if url:
+            report.append(f"- **{rid}**: {authors} ({year}) *{journal}* - {title}")
+            report.append(f"  链接: {url}")
+        else:
+            report.append(f"- **{rid}**: {authors} ({year}) *{journal}* - {title}")
     report.append("")
+    report.append(f"*共引用 {len(core_refs)} 篇核心文献，完整文献库含 {len(ref_links)} 条记录。*")
     report.append("*所有分析结果基于计算模拟，需前瞻性临床验证后方可用于临床决策。*")
 
     return "\n".join(report)
@@ -421,13 +475,27 @@ def _build_biology_report(drug_target, drug_category, patient_features, s2, s3, 
         r.append(f"- 共享方差占比: {pc.get('step1_dual_decomposition', {}).get('shared_variance_ratio', 'N/A')}")
         r.append("")
 
-    # 参考文献
+    # 参考文献（含链接）
     r.append("## 参考文献")
-    r.append("- REF-M01: Weinstein RA (2003) NEJM - 癌基因依赖性概念 [证据等级: 5]")
-    r.append("- REF-M03: Tsherniak A (2017) Cell - DepMap癌症依赖性图谱 [证据等级: 2A]")
-    r.append("- REF-M04: Lord CJ, Ashworth A (2017) Science - 合成致死扩展景观 [证据等级: 2A]")
-    r.append("- REF-M05: Bryant HE (2005) Nature - PARP抑制BRCA2缺陷肿瘤 [证据等级: 1B]")
-    r.append("- REF-M10: Corcoran RB (2012) Cancer Discov - BRAF逃逸机制 [证据等级: 3B]")
+    ref_links = get_all_ref_links()
+    bio_refs = ["REF-M01", "REF-M03", "REF-M04", "REF-M05", "REF-M10"]
+    for rid in bio_refs:
+        info = ref_links.get(rid, {})
+        authors = info.get("authors", "")
+        year = info.get("year", "")
+        journal = info.get("journal", "")
+        title = info.get("title", "")
+        url = info.get("url", "")
+        # 查找证据等级
+        level = "5"
+        for db in get_all_references().values():
+            for val in db.values():
+                for ref in val.get("refs", []):
+                    if ref.get("id") == rid:
+                        level = ref.get("evidence", "5")
+                        break
+        link_str = f" | [链接]({url})" if url else ""
+        r.append(f"- **{rid}**: {authors} ({year}) *{journal}* - {title} [证据等级: {level}]{link_str}")
     r.append("")
 
     return "\n".join(r)
@@ -491,11 +559,26 @@ def _build_clinical_report(drug_target, drug_category, patient_features, s2, s3,
     r.append(f"- ⚠️ 对于边界值患者(0.3<M-PSI<0.7)，建议结合临床试验或二次活检")
     r.append("")
 
-    # 参考文献
+    # 参考文献（含链接）
     r.append("## 参考文献")
-    r.append("- REF-P01: Le DT (2015) NEJM - MSI-H/dMMR泛癌免疫治疗 [证据等级: 1B]")
-    r.append("- REF-P06: Drilon A (2018) NEJM - NTRK融合larotrectinib [证据等级: 1B]")
-    r.append("- REF-P08: Robson M (2017) NEJM - OlympiAD BRCA/PARP [证据等级: 1B]")
+    ref_links = get_all_ref_links()
+    clin_refs = ["REF-P01", "REF-P06", "REF-P08", "REF-C07", "REF-E08"]
+    for rid in clin_refs:
+        info = ref_links.get(rid, {})
+        authors = info.get("authors", "")
+        year = info.get("year", "")
+        journal = info.get("journal", "")
+        title = info.get("title", "")
+        url = info.get("url", "")
+        level = "5"
+        for db in get_all_references().values():
+            for val in db.values():
+                for ref in val.get("refs", []):
+                    if ref.get("id") == rid:
+                        level = ref.get("evidence", "5")
+                        break
+        link_str = f" | [链接]({url})" if url else ""
+        r.append(f"- **{rid}**: {authors} ({year}) *{journal}* - {title} [证据等级: {level}]{link_str}")
     r.append("")
 
     return "\n".join(r)
@@ -568,12 +651,26 @@ def _build_regulatory_report(drug_target, drug_category, patient_features, s0, s
     r.append("")
 
     r.append("## 5. 参考文献与证据等级")
-    r.append("| 编号 | 引用 | 证据等级 | DOI |")
-    r.append("|------|------|----------|-----|")
-    r.append("| REF-M01 | Weinstein (2003) NEJM | 5 | 10.1056/NEJMra020090 |")
-    r.append("| REF-M05 | Bryant (2005) Nature | 1B | 10.1038/nature03443 |")
-    r.append("| REF-P01 | Le (2015) NEJM | 1B | 10.1056/NEJMoa1500596 |")
-    r.append("| REF-P06 | Drilon (2018) NEJM | 1B | 10.1056/NEJMoa1714448 |")
+    r.append("| 编号 | 引用 | 证据等级 | 链接 |")
+    r.append("|------|------|----------|------|")
+    ref_links = get_all_ref_links()
+    reg_refs = ["REF-M01", "REF-M05", "REF-P01", "REF-P06", "REF-R01", "REF-R02", "REF-R06", "REF-C04", "REF-C05"]
+    for rid in reg_refs:
+        info = ref_links.get(rid, {})
+        authors = info.get("authors", "")
+        year = info.get("year", "")
+        journal = info.get("journal", "")
+        url = info.get("url", "")
+        level = "5"
+        for db in get_all_references().values():
+            for val in db.values():
+                for ref in val.get("refs", []):
+                    if ref.get("id") == rid:
+                        level = ref.get("evidence", "5")
+                        break
+        citation = f"{authors} ({year}) *{journal}*"
+        link_str = f"[链接]({url})" if url else "-"
+        r.append(f"| {rid} | {citation} | {level} | {link_str} |")
     r.append("")
 
     r.append("## 6. 声明")
@@ -740,49 +837,42 @@ def _build_full_report(drug_target, drug_category, patient_features, s0, s1, s2,
         report.append(f"*证据: REF-F01(TCGA 2018), REF-P01(Le 2015, MSI-H), REF-P06(Drilon 2018, NTRK), REF-P14(Corcoran 2012, BRAF逃逸)*")
         report.append("")
 
-    # 参考文献汇总
+    # 参考文献汇总（含链接）
     report.append("---")
     report.append("")
     report.append("## 参考文献")
     report.append("")
-    report.append("| 编号 | 引用 | 证据等级 |")
-    report.append("|------|------|----------|")
-    key_refs = [
-        ("REF-M01", "Weinstein IA (2003) NEJM 349:405-406. 癌基因依赖性概念", "5"),
-        ("REF-M02", "Sharma SV (2007) Trends Genet 23:536-543. 癌基因依赖性机制", "5"),
-        ("REF-M03", "Tsherniak A (2017) Cell 168:660-675. DepMap癌症依赖性图谱", "2A"),
-        ("REF-M04", "Lord CJ, Ashworth A (2017) Science 355:1106-1111. 合成致死综述", "2A"),
-        ("REF-M05", "Bryant HE (2005) Nature 434:913-917. PARP-BRCA合成致死", "1B"),
-        ("REF-M09", "Engelman JA (2007) Science 316:1039-1043. MET旁路逃逸", "3B"),
-        ("REF-M10", "Corcoran RB (2012) Cancer Discov 2:227-235. BRAF-COAD EGFR逃逸", "3B"),
-        ("REF-S01", "Hastie T, Tibshirani R (1990). Generalized Additive Models", "5"),
-        ("REF-S02", "Wood SN (2017). GAM Introduction with R, 2nd ed", "5"),
-        ("REF-S03", "Simon N (2013) J Comput Graph Stat 22:1-22. Sparse-Group LASSO", "5"),
-        ("REF-S04", "Deb K (2002) IEEE Trans Evol Comput 6:182-197. NSGA-II", "5"),
-        ("REF-S05", "Johnson WE (2007) Biostatistics 8:118-127. ComBat批次校正", "2A"),
-        ("REF-S06", "Garnett MJ (2012) Nature 483:570-575. CCLE药敏基因组", "2A"),
-        ("REF-S07", "Iorio F (2016) Cell 166:740-754. GDSC药敏图谱", "2A"),
-        ("REF-F01", "Hoadley KA (2018) Cell 173:291-304. TCGA泛癌分子分型", "2A"),
-        ("REF-F03", "Tsherniak A (2017) Cell 168:660-675. DepMap CRISPR", "2A"),
-        ("REF-F05", "Hyman DM (2017) Nat Rev Drug Discov 16:447-448. 篮子试验设计", "1B"),
-        ("REF-F07", "Vickers AJ (2006) Med Decis Making 26:565-574. 决策曲线分析", "5"),
-        ("REF-P01", "Le DT (2015) NEJM 372:2509-2520. MSI-H/dMMR pembrolizumab", "1B"),
-        ("REF-P02", "Le DT (2020) JCO 38:2931-2941. KEYNOTE-158", "1B"),
-        ("REF-P04", "Goodman AM (2017) Clin Cancer Res 23:7068-7072. TMB", "3A"),
-        ("REF-P05", "Samstein RM (2019) Nat Genet 51:202-206. 泛癌TMB", "2A"),
-        ("REF-P06", "Drilon A (2018) NEJM 378:731-739. NTRK larotrectinib", "1B"),
-        ("REF-P07", "Hong DS (2020) Lancet Oncol 21:671-682. NTRK entrectinib", "1B"),
-        ("REF-P08", "Robson M (2017) NEJM 377:523-533. OlympiAD BRCA-BC", "1B"),
-        ("REF-P09", "Moore K (2018) NEJM 379:2495-2505. SOLO-1 BRCA-OC", "1B"),
-        ("REF-P10", "Golan T (2019) NEJM 381:317-327. POLO BRCA-PC", "1B"),
-        ("REF-P11", "de Bono J (2020) NEJM 382:2091-2102. PROfound BRCA-PCa", "1B"),
-        ("REF-P13", "Chapman PB (2011) NEJM 364:2507-2516. vemurafenib BRAF-SKCM", "1B"),
-        ("REF-P14", "Corcoran RB (2012) Cancer Discov 2:227-235. BRAF-COAD逃逸", "3B"),
-        ("REF-P15", "Prahallad A (2012) Nature 483:103-107. BRAF-COAD EGFR反馈", "3B"),
+    ref_links = get_all_ref_links()
+    key_ref_ids = [
+        "REF-M01", "REF-M02", "REF-M03", "REF-M04", "REF-M05",
+        "REF-M09", "REF-M10", "REF-S01", "REF-S02", "REF-S03",
+        "REF-S04", "REF-S05", "REF-S06", "REF-S07",
+        "REF-F01", "REF-F03", "REF-F05", "REF-F07",
+        "REF-P01", "REF-P02", "REF-P04", "REF-P05",
+        "REF-P06", "REF-P07", "REF-P08", "REF-P09",
+        "REF-P10", "REF-P11", "REF-P13", "REF-P14", "REF-P15",
     ]
-    for ref_id, citation, level in key_refs:
+    report.append("| 编号 | 引用 | 证据等级 | 链接 |")
+    report.append("|------|------|----------|------|")
+    for ref_id in key_ref_ids:
+        info = ref_links.get(ref_id, {})
+        authors = info.get("authors", "")
+        year = info.get("year", "")
+        journal = info.get("journal", "")
+        title = info.get("title", "")
+        url = info.get("url", "")
+        # 查找证据等级
+        level = "5"
+        for db in get_all_references().values():
+            for val in db.values():
+                for ref in val.get("refs", []):
+                    if ref.get("id") == ref_id:
+                        level = ref.get("evidence", "5")
+                        break
         level_desc = EVIDENCE_LEVELS.get(level, "")
-        report.append(f"| {ref_id} | {citation} | {level} ({level_desc}) |")
+        citation = f"{authors} ({year}) *{journal}*"
+        link_str = f"[链接]({url})" if url else "-"
+        report.append(f"| {ref_id} | {citation} | {level} ({level_desc}) | {link_str} |")
     report.append("")
 
     # 局限性
