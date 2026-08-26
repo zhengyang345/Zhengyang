@@ -48,7 +48,7 @@ logger = logging.getLogger(__name__)
 LLM_CONFIG = "config/agent_llm_config.json"
 
 # 默认保留最近 20 轮对话 (40 条消息)
-MAX_MESSAGES = 40
+MAX_MESSAGES = 20
 
 # 全局自改进循环实例
 _self_improvement_loop: SelfImprovementLoop = None
@@ -101,6 +101,16 @@ def handle_tool_errors_and_signals(request, handler):
                     content={"warning": content_str[:200]},
                     severity="low",
                 ))
+
+            # 截断过长的工具输出，防止token超限
+            MAX_TOOL_OUTPUT = 6000
+            if len(content_str) > MAX_TOOL_OUTPUT:
+                truncated = content_str[:MAX_TOOL_OUTPUT] + "\n\n... [输出已截断，共 {} 字符]".format(len(content_str))
+                result = ToolMessage(
+                    content=truncated,
+                    tool_call_id=result.tool_call_id,
+                    name=result.name,
+                )
 
         return result
 

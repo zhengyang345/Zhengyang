@@ -108,6 +108,8 @@ def lookup_references(topic: str) -> str:
     if not refs:
         return json.dumps({"message": f"未找到与 '{topic}' 相关的文献", "suggestion": "尝试使用更通用的关键词"}, ensure_ascii=False)
 
+    # 限制最多返回10条
+    refs = refs[:10]
     formatted = []
     for ref in refs:
         url = get_ref_url(ref)
@@ -122,7 +124,7 @@ def lookup_references(topic: str) -> str:
             "pmid": ref.get("pmid", ""),
         })
 
-    return json.dumps({"topic": topic, "n_references": len(formatted), "references": formatted}, ensure_ascii=False, indent=2)
+    return json.dumps({"topic": topic, "n_references": len(formatted), "note": "最多返回10条相关文献", "references": formatted}, ensure_ascii=False, indent=2)
 
 
 @tool
@@ -138,6 +140,8 @@ def get_module_references(module_name: str) -> str:
     if not refs:
         return json.dumps({"message": f"未找到 {module_name} 的文献"}, ensure_ascii=False)
 
+    # 限制最多返回15条
+    refs = refs[:15]
     formatted = []
     for ref in refs:
         url = get_ref_url(ref)
@@ -183,13 +187,16 @@ def get_reference_links(ref_ids: str = "") -> str:
             "references": results,
         }, ensure_ascii=False, indent=2)
     else:
-        # 返回全部（限制100条）
-        items = list(all_links.items())[:100]
+        # 返回全部（限制50条，仅返回摘要信息以节省token）
+        items = list(all_links.items())[:50]
+        compact = {}
+        for k, v in items:
+            compact[k] = {"url": v.get("url", ""), "title": v.get("title", ""), "year": v.get("year", "")}
         return json.dumps({
             "total_in_database": len(all_links),
             "returned": len(items),
-            "note": f"共 {len(all_links)} 条文献，本次返回前 {len(items)} 条",
-            "references": {k: v for k, v in items},
+            "note": f"共 {len(all_links)} 条文献，本次返回前 {len(items)} 条摘要。如需特定文献链接，请传入 ref_ids 参数。",
+            "references": compact,
         }, ensure_ascii=False, indent=2)
 
 
